@@ -14,3 +14,14 @@ body[data-theme=light]{color-scheme:light;--accent:#247b68;--muted:#506178;--lin
 @media(max-width:480px){.cardGrid{gap:5px}.cardGrid .augmentCard{padding:7px 3px;gap:4px;border-radius:10px}.cardGrid .cardIcon{width:32px;height:32px}.cardGrid .augmentCard strong{font-size:13px}.cardGrid .augmentCard span,.cardGrid .augmentCard small{font-size:10px}.cardGrid .augmentCard{aspect-ratio:auto;min-height:160px}.lobbyButtons button{min-height:65px}}
 .boardpanel.impact{animation:impact .36s ease-out}@keyframes impact{0%,100%{transform:translate(0)}18%{transform:translate(-2px,1px)}38%{transform:translate(2px,-1px)}60%{transform:translate(-1px,0)}}
 .player .miniCard .augmentTip{margin:0;color:#edf2fa;font-size:12px}
+.deck.shuffle i{animation-duration:.667s;animation-iteration-count:3;animation-delay:calc(var(--i,0)*.025s)}.dealSlot{animation-duration:.625s}.cardGrid .augmentCard:disabled{opacity:1;cursor:default}
+body{min-height:100vh}html:has(body[data-theme=light]){background:#eaf0f6;color-scheme:light}
+body[data-theme=light] .augmentCard{background:linear-gradient(145deg,#30405b,#1b2739);color:#f4f7ff;border-color:#596a88}
+body[data-theme=light] .augmentCard span,body[data-theme=light] .augmentCard small{color:#d1dcef}
+body[data-theme=light] .draftPanel,body[data-theme=light] .settingsPanel,body[data-theme=light] .victory{color:#182538}
+body[data-theme=light] button:hover:not(:disabled),body[data-theme=light] button:focus-visible{background:#c5e5dc;color:#163b32}
+body[data-theme=light] .cardGrid .augmentCard:hover,body[data-theme=light] .cardGrid .augmentCard:focus-visible{background:#30405b;color:#f4f7ff}
+body[data-theme=light] #limits{color:#9d263c}body[data-theme=light] .brand .mark{background:#d0e8e1;color:#216e5c}
+body[data-theme=light] .primary{background:#247b68;color:#fff}
+.boardpanel.flip-x{animation:flipX .55s ease-in-out}.boardpanel.flip-y{animation:flipY .55s ease-in-out}
+@keyframes flipX{0%{transform:perspective(900px) rotateY(180deg)}100%{transform:perspective(900px) rotateY(0)}}@keyframes flipY{0%{transform:perspective(900px) rotateX(180deg)}100%{transform:perspective(900px) rotateX(0)}}
