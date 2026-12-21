@@ -1,73 +1,85 @@
 export const cards=[
  ['security','철통 보안','패시브','상대가 나를 뛰어넘을 수 없습니다.'],
- ['cwall','C 벽','액티브','다음 벽을 ㄷ자 형태로 설치합니다.'],
- ['plus','+벽','액티브','다음 벽을 십자 형태로 설치합니다.'],
+ ['cwall','C 벽','액티브 1회','다음 벽을 절반 길이의 C 모양으로 설치합니다.'],
+ ['plus','+벽','액티브 1회','다음 벽을 십자 모양으로 설치합니다.'],
  ['path','최단 경로','패시브','내 차례에 목표까지의 최단 경로를 표시합니다.'],
- ['phase','일체화','패시브 1회','내 벽을 한 번 통과할 수 있습니다.'],
- ['pressure','압박','패시브','내 주변 3×3 안의 상대는 벽을 설치할 수 없습니다.'],
- ['speed','신속','액티브 1회','빈칸 두 칸을 직선으로 이동합니다.'],
- ['diagonal','대각 이동','패시브 1회','열린 경로로 대각선 한 칸을 이동할 수 있습니다.'],
+ ['phase','일체화','패시브 2회','자신이 만든 벽을 자동으로 두 번 통과합니다.'],
+ ['pressure','압박','패시브','주변 3×3 안의 상대는 벽을 설치할 수 없습니다.'],
+ ['speed','신속','액티브 1회','다음 이동에서 두 칸을 이동합니다.'],
+ ['diagonal','대각 이동','패시브 1회','대각선 한 칸을 이동할 수 있습니다.'],
  ['trap','덫','액티브 1회','현재 칸에 덫을 설치합니다. 밟은 적은 다음 차례에 이동할 수 없습니다.'],
- ['push','밀치기','액티브 1회','붙어 있는 적을 그 적이 있는 방향으로 한 칸 밀어냅니다.'],
- ['stealth','은신','패시브','상대에게 보이지 않으며 상대 주변 5×5 안에서는 흐릿하게 보입니다.']
+ ['stealth','은신','패시브','상대에게 보이지 않으며 상대 주변 5×5 안에서는 흐릿하게 보입니다.'],
+ ['push','밀치기','액티브 1회','붙어 있는 적을 그 방향으로 한 칸 밀어냅니다.'],
+ ['jump','점프','액티브 1회','다음 이동에서 벽을 넘어갑니다. 이동 후 다음 차례는 반동으로 건너뜁니다.'],
+ ['split','갈라치기','액티브','다음 두 벽을 길이 한 칸으로 설치합니다.']
 ];
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
+const has=(p,id)=>p.cards.includes(id);
+const limit=id=>id==='phase'||id==='split'?2:['cwall','plus','speed','diagonal','trap','push','jump'].includes(id)?1:Infinity;
+const available=(p,id)=>has(p,id)&&(p.spent[id]||0)<limit(id);
+const spend=(p,id)=>{p.spent[id]=(p.spent[id]||0)+1;};
 const goal=(p,i,n)=>n===2?(i===0?p.y===8:p.y===0):[p.y===8,p.x===0,p.y===0,p.x===8][i];
 function block(w,a,b){if(!inside(b.x,b.y))return [];return w.filter(t=>a.x!==b.x?t.o==='V'&&t.x===Math.min(a.x,b.x)&&a.y>=t.y&&a.y<t.y+(t.len||2):t.o==='H'&&t.y===Math.min(a.y,b.y)&&a.x>=t.x&&a.x<t.x+(t.len||2));}
-function route(g,i){const q=[g.players[i]],seen=new Set([`${q[0].x},${q[0].y}`]);for(let k=0;k<q.length;k++){const a=q[k];if(goal(a,i,g.n)){const r=[];for(let v=a;v;v=v.prev)r.unshift({x:v.x,y:v.y});return r;}
- for(const [dx,dy] of dirs){const b={x:a.x+dx,y:a.y+dy,prev:a},key=`${b.x},${b.y}`;if(inside(b.x,b.y)&&!block(g.walls,a,b).length&&!seen.has(key)){seen.add(key);q.push(b);}}}return [];}
+function route(g,i){const q=[g.players[i]],seen=new Set([q[0].x+','+q[0].y]);for(let k=0;k<q.length;k++){const a=q[k];if(goal(a,i,g.n)){const r=[];for(let v=a;v;v=v.prev)r.unshift({x:v.x,y:v.y});return r;}
+ for(const [dx,dy] of dirs){const b={x:a.x+dx,y:a.y+dy,prev:a},key=b.x+','+b.y;if(inside(b.x,b.y)&&!block(g.walls,a,b).length&&!seen.has(key)){seen.add(key);q.push(b);}}}return [];}
 function conflict(a,b){const seg=w=>w.o==='H'?[w.x,w.y+1,w.x+(w.len||2),w.y+1]:[w.x+1,w.y,w.x+1,w.y+(w.len||2)];const A=seg(a),B=seg(b);
  if(a.o===b.o)return a.o==='H'?A[1]===B[1]&&Math.max(A[0],B[0])<Math.min(A[2],B[2]):A[0]===B[0]&&Math.max(A[1],B[1])<Math.min(A[3],B[3]);
  const H=a.o==='H'?A:B,V=a.o==='V'?A:B;return V[0]>H[0]&&V[0]<H[2]&&H[1]>V[1]&&H[1]<V[3];}
-function shape(x,y,o,type,rot){if(!type)return [{x,y,o}];let seg=type==='cwall'?[[[-1,-1],[0,-1]],[[-1,-1],[-1,0]],[[-1,0],[0,0]]]:[[[-1,0],[1,0]],[[0,-1],[0,1]]];
+function shape(x,y,o,type,rot){if(!type)return [{x,y,o}];if(type==='split')return [{x,y,o,len:1}];
+ const seg=type==='cwall'?[[[-1,-1],[0,-1]],[[-1,-1],[-1,0]],[[-1,0],[0,0]]]:[[[-1,0],[1,0]],[[0,-1],[0,1]]];
  return seg.map(pair=>{const pts=pair.map(([a,b])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a];return [a+x+1,b+y+1];});const [[a,b],[c,d]]=pts;return {...(b===d?{x:Math.min(a,c),y:b-1,o:'H'}:{x:a-1,y:Math.min(b,d),o:'V'}),...(type==='cwall'?{len:1}:{})};});}
-function legalShape(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>7||y<0||y>7||!['H','V'].includes(o))return null;
+function legal(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>7||y<0||y>7||!['H','V'].includes(o))return null;
  const ws=shape(x,y,o,type,rot);if(ws.some(w=>w.x<0||w.x>7||w.y<0||w.y>7||g.walls.some(v=>conflict(w,v))))return null;
  const temp={...g,walls:[...g.walls,...ws.map(w=>({...w,owner:i}))]};if(g.players.some((p,j)=>!g.rank.includes(j)&&!route(temp,j).length))return null;return ws;}
-function pressure(g,i){const p=g.players[i];return g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&v.card==='pressure'&&Math.abs(v.x-p.x)<=1&&Math.abs(v.y-p.y)<=1);}
-function options(g,i){const p=g.players[i],out=[];const occ=b=>g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&eq(v,b));
- const pass=(a,b,phase=false)=>inside(b.x,b.y)&&block(g.walls,a,b).every(w=>phase&&w.owner===i);
- for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy};for(const phase of [false,true]){if(phase&&(p.card!=='phase'||p.used))continue;if(!pass(p,b,phase))continue;
-  if(!occ(b)){out.push({...b,type:phase?'phase':'move'});continue;}
-  const enemy=g.players.find(v=>eq(v,b));if(enemy?.card==='security')continue;
-  const c={x:b.x+dx,y:b.y+dy};if(pass(b,c,phase)){if(!occ(c))out.push({...c,type:phase?'phase':'move'});continue;}
-  for(const [sx,sy] of [[-dy,dx],[dy,-dx]]){const d={x:b.x+sx,y:b.y+sy};if(pass(b,d,phase)&&!occ(d))out.push({...d,type:phase?'phase':'move'});}
+function pressure(g,i){const p=g.players[i];return g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&has(v,'pressure')&&Math.abs(v.x-p.x)<=1&&Math.abs(v.y-p.y)<=1);}
+function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.players.findIndex((v,j)=>j!==i&&!g.rank.includes(j)&&eq(v,b));
+ const pass=(a,b,phase=false,jump=false)=>inside(b.x,b.y)&&(jump||block(g.walls,a,b).every(w=>phase&&w.owner===i));
+ const add=(b,type,extra={})=>{if(inside(b.x,b.y)&&enemy(b)<0&&!out.some(v=>eq(v,b)&&v.type===type))out.push({...b,type,...extra});};
+ for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy};for(const phase of [false,true]){if(phase&&!available(p,'phase'))continue;if(!pass(p,b,phase))continue;
+  const j=enemy(b);if(j<0){add(b,'move',{phaseUse:phase});continue;}if(has(g.players[j],'security')){const c={x:b.x+dx,y:b.y+dy};if(inside(c.x,c.y))blocked.push(c);continue;}
+  const c={x:b.x+dx,y:b.y+dy};if(pass(b,c,phase)){add(c,'move',{phaseUse:phase});continue;}
+  for(const [sx,sy] of [[-dy,dx],[dy,-dx]]){const d={x:b.x+sx,y:b.y+sy};if(pass(b,d,phase))add(d,'move',{phaseUse:phase});}
  }}
- if(p.card==='speed'&&!p.used)for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};if(pass(p,b)&&pass(b,c)&&!occ(b)&&!occ(c))out.push({...c,type:'speed'});}
- if(p.card==='diagonal'&&!p.used)for(const dx of [-1,1])for(const dy of [-1,1]){const b={x:p.x+dx,y:p.y},c={x:p.x+dx,y:p.y+dy},d={x:p.x,y:p.y+dy};if(inside(c.x,c.y)&&!occ(c)&&((pass(p,b)&&pass(b,c)&&!occ(b))||(pass(p,d)&&pass(d,c)&&!occ(d))))out.push({...c,type:'diagonal'});}
- if(p.card==='push'&&!p.used)for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy};if(occ(b)&&inside(c.x,c.y)&&!occ(c)&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length)out.push({...b,type:'push'});}
- const normal=out.filter(v=>v.type==='move');return out.filter(v=>v.type!=='phase'||!normal.some(m=>eq(m,v))).map(v=>v.type==='phase'?{...v,type:'move',phaseUse:true}:v);}
-const offer=()=>{const pool=cards.map(c=>c[0]);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);};
+ const speed=p.armed.includes('speed')&&available(p,'speed'),jump=p.armed.includes('jump')&&available(p,'jump'),diag=available(p,'diagonal');
+ if(speed||jump){for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};const j=enemy(b);if(j>=0&&has(g.players[j],'security'))continue;
+  if(jump&&!speed&&inside(b.x,b.y)&&j<0)add(b,'combo',{skills:['jump']});
+  if(inside(c.x,c.y)&&enemy(c)<0&&(jump||(!block(g.walls,p,b).length&&!block(g.walls,b,c).length)))add(c,'combo',{skills:[...(speed?['speed']:[]),...(jump?['jump']:[])]});}}
+ if(diag)for(const dx of [-1,1])for(const dy of [-1,1]){const b={x:p.x+dx,y:p.y},c={x:p.x+dx,y:p.y+dy},d={x:p.x,y:p.y+dy};const open=(a,b)=>pass(a,b,false,jump);
+  if(!speed&&inside(c.x,c.y)&&((open(p,b)&&open(b,c)&&enemy(b)<0)||(open(p,d)&&open(d,c)&&enemy(d)<0)))add(c,'combo',{skills:['diagonal',...(jump?['jump']:[])]});
+  if(speed){const e={x:p.x+2*dx,y:p.y+2*dy},m={x:p.x+dx,y:p.y+dy};const diagonalStep=(a,c)=>{const b={x:c.x,y:a.y},d={x:a.x,y:c.y};return (open(a,b)&&open(b,c)&&enemy(b)<0)||(open(a,d)&&open(d,c)&&enemy(d)<0);};
+   if(inside(e.x,e.y)&&enemy(e)<0&&diagonalStep(p,m)&&diagonalStep(m,e))add(e,'combo',{skills:['speed','diagonal',...(jump?['jump']:[])]});}}
+ if(available(p,'push'))for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy};if(enemy(b)>=0&&inside(c.x,c.y)&&enemy(c)<0&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length)out.push({...b,type:'push'});}
+ const normal=out.filter(v=>v.type==='move'&&!v.phaseUse);return {list:out.filter(v=>(!v.phaseUse||!normal.some(m=>eq(m,v)))&&(!(speed||jump)||v.type!=='move')),blocked};}
+function offer(p,exclude=[]){const pool=cards.map(c=>c[0]).filter(c=>!has(p,c)&&!exclude.includes(c));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);}
 export function create(n,names=[]){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]];
- return {n,turn:0,walls:[],traps:[],rank:[],players:starts.map(([x,y],i)=>({x,y,name:names[i]||`P${i+1}`,stock:20/n,card:null,used:false,armed:false,rerolled:false,skip:false,offer:offer()})),log:[]};}
-function next(g){if(g.rank.length>=g.n-1){for(let i=0;i<g.n;i++)if(!g.rank.includes(i))g.rank.push(i);return;}
- do{g.turn=(g.turn+1)%g.n;}while(g.rank.includes(g.turn));}
-export function act(g,i,a){if(g.rank.length===g.n)throw Error('경기가 끝났습니다.');const p=g.players[i];if(!p||g.rank.includes(i))throw Error('참가할 수 없습니다.');
- if(!p.card){if(a.type==='reroll'&&!p.rerolled){p.offer=offer();p.rerolled=true;return;}if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');p.card=a.id;return;}
- if(g.players.some(v=>!v.card))throw Error('모든 플레이어의 카드 선택을 기다리세요.');
- if(i!==g.turn)throw Error('내 차례가 아닙니다.');
- if(a.type==='arm'){if(!['cwall','plus'].includes(p.card)||p.used)throw Error('증강을 사용할 수 없습니다.');p.armed=!p.armed;return;}
- if(p.skip){if(a.type!=='skip'&&a.type!=='wall')throw Error('덫 효과로 이동할 수 없습니다.');if(a.type==='skip'){p.skip=false;g.log.push(`플레이어 ${i+1} 덫으로 이동 불가`);next(g);return;}}
- if(a.type==='wall'){if(!p.stock||pressure(g,i))throw Error('벽을 설치할 수 없습니다.');
-  const type=a.special;if(type&&(!['cwall','plus'].includes(type)||p.card!==type||p.used||!p.armed))throw Error('증강을 사용할 수 없습니다.');
-  const ws=legalShape(g,i,a.x,a.y,a.o,((Number(a.rot)||0)%4+4)%4,type);if(!ws)throw Error('벽을 설치할 수 없습니다.');
-  g.walls.push(...ws.map(w=>({...w,owner:i})));p.stock--;if(type)p.used=true;g.log.push(`플레이어 ${i+1} 벽 설치`);
- }else if(a.type==='trap'){if(p.card!=='trap'||p.used)throw Error('덫을 사용할 수 없습니다.');g.traps.push({x:p.x,y:p.y,owner:i});p.used=true;g.log.push(`플레이어 ${i+1} 덫 설치`);
- }else if(a.type==='push'){if(!options(g,i).some(v=>v.type==='push'&&eq(v,a)))throw Error('밀칠 수 없습니다.');const enemy=g.players.find(v=>eq(v,a));const j=g.players.indexOf(enemy),dx=a.x-p.x,dy=a.y-p.y;enemy.x+=dx;enemy.y+=dy;p.used=true;const t=g.traps.findIndex(v=>v.owner!==j&&eq(v,enemy));if(t>=0){enemy.skip=true;g.traps.splice(t,1);}g.log.push(`${p.name} 밀치기`);if(goal(enemy,j,g.n)){g.rank.push(j);g.log.push(`${enemy.name} ${g.rank.length}위`);}
- }else{const move=options(g,i).find(v=>v.type===a.type&&eq(v,a));if(!move||a.type==='push')throw Error('이동할 수 없는 칸입니다.');p.x=a.x;p.y=a.y;if(a.type!=='move'||move.phaseUse)p.used=true;
-  const t=g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){p.skip=true;g.traps.splice(t,1);}g.log.push(`플레이어 ${i+1} 이동`);
-  if(goal(p,i,g.n)){g.rank.push(i);g.log.push(`플레이어 ${i+1} ${g.rank.length}위`);}}
- if(a.type==='wall'||a.type==='trap'||a.type==='push')p.skip=false;g.log=g.log.slice(-12);next(g);
-}
-export function view(g,seat,local){if(!g)return null;const pending=g.players.findIndex(p=>!p.card);const i=local?(pending>=0?pending:g.turn):seat;const p=g.players[i];const turn=g.players[g.turn];
- const players=g.players.map((v,j)=>{const visible=local||j===i||v.card!=='stealth'||g.rank.includes(j);const near=Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;
-  return {...v,x:visible?v.x:null,y:visible?v.y:null,offer:j===i?v.offer:[],blur:!visible&&near,...(!visible&&near?{x:v.x,y:v.y}:{})};});
- const can=local||seat===g.turn;const list=can&&turn.card&&!turn.skip?options(g,g.turn):[];
- const special=can&&['cwall','plus'].includes(turn.card)&&!turn.used&&turn.armed?turn.card:null;
- const walls=[];if(can&&turn.card&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special?4:1);rot++)for(const o of ['H','V']){
-  const parts=legalShape(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
- const blocked=[];if(can)for(const [dx,dy] of dirs){const b={x:turn.x+dx,y:turn.y+dy},c={x:b.x+dx,y:b.y+dy};if(g.players.some(v=>eq(v,b)&&v.card==='security')&&inside(c.x,c.y)&&!block(g.walls,turn,b).length&&!block(g.walls,b,c).length)blocked.push(c);}
- return {...g,players,options:list,blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&turn.card==='path'?route(g,g.turn):[],traps:g.traps.filter(t=>local||t.owner===i)};
-}
+ const g={n,turn:0,walls:[],traps:[],rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],skip:false,recoil:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p);return g;}
+function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
+function next(g){g.turn=(g.turn+1)%g.n;if(g.turn===0){g.round++;if([8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer);}}}
+function land(g,i){const p=g.players[i],t=g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){p.skip=true;g.traps.splice(t,1);}}
+export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니다.');const p=g.players[i];if(!p)throw Error('플레이어가 없습니다.');
+ if(p.choosing){if(a.type==='reroll'&&!p.rerolled){const prev=p.offer;p.offer=offer(p,prev);p.rerolled=true;return;}
+  if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');p.cards.push(a.id);p.choosing=false;return;}
+ if(g.players.some(v=>v.choosing))throw Error('다른 플레이어의 선택을 기다리세요.');if(i!==g.turn)throw Error('내 차례가 아닙니다.');
+ if(p.recoil||p.skip){if(a.type==='skip'||(p.skip&&!p.recoil&&a.type==='wall')){if(a.type==='skip'){p.recoil=false;p.skip=false;next(g);return;}}else throw Error('이번 차례에는 이동할 수 없습니다.');}
+ if(a.type==='arm'){if(!['speed','jump','cwall','plus','split'].includes(a.id)||!available(p,a.id))throw Error('증강을 사용할 수 없습니다.');
+  p.armed=p.armed.includes(a.id)?p.armed.filter(v=>v!==a.id):[...p.armed.filter(v=>!(['cwall','plus','split'].includes(v)&&['cwall','plus','split'].includes(a.id))),a.id];return;}
+ if(a.type==='wall'){if(!p.stock||pressure(g,i)||p.recoil)throw Error('벽을 설치할 수 없습니다.');const type=a.special||null;
+  if(type&&(!['cwall','plus','split'].includes(type)||!available(p,type)||!p.armed.includes(type)))throw Error('증강을 사용할 수 없습니다.');
+  const ws=legal(g,i,a.x,a.y,a.o,((Number(a.rot)||0)%4+4)%4,type);if(!ws)throw Error('벽을 설치할 수 없습니다.');
+  g.walls.push(...ws.map(w=>({...w,owner:i})));p.stock--;if(type){spend(p,type);if(!available(p,type))p.armed=p.armed.filter(v=>v!==type);}p.skip=false;g.log.push(p.name+' 벽 설치');
+ }else if(a.type==='trap'){if(!available(p,'trap'))throw Error('덫을 사용할 수 없습니다.');g.traps.push({x:p.x,y:p.y,owner:i});spend(p,'trap');g.log.push(p.name+' 덫 설치');
+ }else{const {list}=options(g,i),m=list.find(v=>v.type===a.type&&eq(v,a));if(!m)throw Error('이동할 수 없습니다.');
+  if(m.type==='push'){const j=g.players.findIndex((v,j)=>j!==i&&eq(v,m));const e=g.players[j];e.x+=m.x-p.x;e.y+=m.y-p.y;land(g,j);spend(p,'push');if(goal(e,j,g.n))finish(g,j);g.log.push(p.name+' 밀치기');}
+  else{p.x=m.x;p.y=m.y;if(m.phaseUse)spend(p,'phase');for(const id of m.skills||[])spend(p,id);if(m.skills?.includes('jump'))p.recoil=true;
+   p.armed=p.armed.filter(id=>available(p,id));land(g,i);g.log.push(p.name+' 이동');if(goal(p,i,g.n))finish(g,i);}
+ }
+ g.log=g.log.slice(-12);if(!g.finishedAt)next(g);}
+export function view(g,seat,local){if(!g)return null;const pending=g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn];
+ const players=g.players.map((v,j)=>{const visible=local||j===i||!has(v,'stealth')||g.finishedAt;const near=Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
+ const can=(local||seat===g.turn)&&pending<0&&!g.finishedAt;const opt=can&&!turn.skip&&!turn.recoil?options(g,g.turn):{list:[],blocked:[]};
+ const special=can?turn.armed.find(v=>['cwall','plus','split'].includes(v)&&available(turn,v))||null:null;
+ const walls=[];if(can&&!turn.recoil&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
+  const parts=legal(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
+ return {...g,players,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],traps:g.traps};}
