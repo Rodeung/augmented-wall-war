@@ -26,7 +26,7 @@ function draw(g,can){const board=$('board');board.replaceChildren();for(let y=0;
  for(const w of g.walls){line(w,'#111827',18);line(w,'#e3a44e',11);}
  g.players.forEach((p,i)=>{if(p.x===null)return;el('circle',{cx:p.x*60+30,cy:p.y*60+30,r:21,fill:colors[i],opacity:p.blur?.3:1,stroke:colors[i],'stroke-width':2,style:p.blur?'filter:blur(3px)':''});if(!p.blur){const t=el('text',{x:p.x*60+30,y:p.y*60+36,'text-anchor':'middle',fill:'#14202b','font-size':18,'font-weight':800});t.textContent=i+1;}});
  if(!can)return;
- if(mode==='wall'){const seen=new Set();for(const w of g.wallOptions.filter(w=>w.rot===rot&&w.o===(rot%2?'V':'H'))){const key=`${w.x},${w.y}`;if(seen.has(key))continue;seen.add(key);
+ if(mode==='wall'){const seen=new Set();for(const w of g.wallOptions.filter(w=>w.rot===(g.special?rot:0)&&w.o===(rot%2?'V':'H'))){const key=`${w.x},${w.y}`;if(seen.has(key))continue;seen.add(key);
   const n=el('circle',{cx:(w.x+1)*60,cy:(w.y+1)*60,r:9,fill:'#f5cb77',stroke:'#46341e','stroke-width':2});target(n,()=>action({type:'wall',...w}),`벽 ${w.x+1}, ${w.y+1}`);
   let preview=[];n.onpointerenter=()=>{preview=[line(w,'#fff0ab',13,.8)];};n.onpointerleave=()=>preview.forEach(v=>v.remove());}
  }else for(const p of g.options.filter(p=>p.type===mode)){const n=el('circle',{cx:p.x*60+30,cy:p.y*60+30,r:12,fill:'#f1d86c',stroke:'#493e1c','stroke-width':3});target(n,()=>action(p),`${p.x+1}열 ${p.y+1}행 이동`);}
