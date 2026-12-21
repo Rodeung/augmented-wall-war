@@ -30,3 +30,17 @@ body[data-theme=light] .primary{background:#247b68;color:#fff}
 body[data-theme=light] .player .miniCard{background:#e0eaf5;border-color:#9aaec5;color:#645014}body[data-theme=light] .player .miniLabel{color:#182b42}body[data-theme=light] .playerHead .stock{color:#40546b}
 #ability button{min-height:46px;font-size:15px;letter-spacing:-.02em}.aimHint{font-size:14px;line-height:1.55;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}#limits:not(:empty){margin-top:10px;padding:8px;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:650}
 @media(min-width:761px){.layout{grid-template-columns:minmax(0,1fr) 310px}}
+#settings{font-size:23px;min-width:46px;padding:5px 10px}
+.trainingCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0;max-height:45vh;overflow:auto}
+.trainingCards label{display:flex;align-items:center;gap:6px;margin:0;padding:6px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.trainingCards input{min-height:18px;width:18px;accent-color:var(--accent)}
+.stateBadge,.roundInfo{font-size:13px;line-height:1.5;margin-top:8px;color:var(--muted)}
+.stateBadge{color:#ffc07a;font-weight:700}
+body[data-theme=light] .stateBadge{color:#844509}
+#limits .roundInfo{color:var(--muted);margin:0;font-weight:600}
+.eventNotice{position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:32;pointer-events:none;background:#19283e;color:#f5e2ad;border:1px solid #e4bd70;border-radius:14px;padding:10px 20px;font-weight:800;box-shadow:0 6px 24px #0006;animation:noticeIn 1.25s ease both}
+.fundNotice{color:#ffe298;background:linear-gradient(130deg,#67461d,#2d2519);animation:fundIn 1.25s ease both}
+@keyframes noticeIn{0%{opacity:0;transform:translate(-50%,-12px) scale(.9)}20%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-8px)}}
+@keyframes fundIn{0%{opacity:0;transform:translateX(-50%) scale(.65)}18%{opacity:1;transform:translateX(-50%) scale(1.13);box-shadow:0 0 32px #e9b64c}32%,75%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-15px)}}
+.victory .row{justify-content:center}
+@media(max-width:760px){.layout{gap:8px}.boardpanel{padding:5px}.matchbar{margin:6px 0 10px}.layout aside{padding:12px}.player{padding:8px}.trainingCards{grid-template-columns:repeat(2,minmax(0,1fr))}#ability{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#ability button{margin:0;min-height:44px}.player .miniCard .augmentTip{width:155px}.veil{padding:8px}.draftPanel{max-height:95dvh;overflow:auto}}

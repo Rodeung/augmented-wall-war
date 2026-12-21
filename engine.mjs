@@ -13,7 +13,8 @@ export const cards=[
  ['split','갈라치기','액티브 2회','벽을 설치할 때 한 칸 길이로 설치합니다.'],
  ['shatter','분쇄','액티브 1회','내 주변 3×3 안에서 1×3 구역을 골라 벽의 해당 부분을 부숩니다.'],
  ['wave','해일','액티브 1회','마우스로 행이나 열을 고릅니다. Q/E로 방향을 바꾸며, 해일은 지나간 벽 일부를 부수고 상대의 다음 이동을 막습니다.'],
- ['sidekick','사이드킥','액티브 1회','좌우로 뒤집을 수 있는 ㄷ자 경로를 따라 이동합니다. 네 구간이 모두 열려 있어야 합니다.'],
+ ['sidekick','드리프트','액티브 1회','옆으로 한 칸, 앞으로 두 칸, 옆으로 한 칸 이동합니다. 왼쪽과 오른쪽 중 고를 수 있고 네 구간이 모두 열려 있어야 합니다.'],
+ ['retreat','후퇴','패시브','목표 반대 방향으로 벽과 말을 만나기 전까지 원하는 만큼 이동합니다.'],
  ['double','1타2피','액티브 1회','이번 차례에 말을 두 번 이동할 수 있습니다.'],
  ['nightmare','악몽','액티브 1회 · 온라인','선택한 상대의 다음 차례가 끝날 때까지 상대 화면의 보드를 어두운 남색으로 가립니다. 말은 보입니다.'],
  ['disrupt','교란','액티브 1회','내 목표 줄을 제외한 빈 칸으로 무작위 순간이동합니다.'],
@@ -69,6 +70,8 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
   for(const side of [-1,1]){const sx=-fy*side,sy=fx*side;let a=p,ok=true;const trail=[];for(const [dx,dy] of [[sx,sy],[fx,fy],[fx,fy],[-sx,-sy]]){
    const b={x:a.x+dx,y:a.y+dy};if(!pass(a,b)||enemy(b)>=0){ok=false;break;}a=b;trail.push(b);
   }if(ok)add(a,'combo',{skills:['sidekick'],trail});}}
+ if(has(p,'retreat')&&!speed&&!jump){const [dx,dy]=({bottom:[0,-1],top:[0,1],left:[1,0],right:[-1,0]})[g.goals[i]];let a=p;
+  while(true){const b={x:a.x+dx,y:a.y+dy};if(!pass(a,b)||enemy(b)>=0)break;add(b,'combo',{skills:['retreat']});a=b;}}
  if(has(p,'engine')&&p.stock>=3&&!speed&&!jump)for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};
   if(pass(p,b)&&pass(b,c)&&enemy(b)<0&&enemy(c)<0&&!out.some(v=>eq(v,c)))add(c,'combo',{skills:['engine']});}
  if(available(p,'push'))for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy};if(enemy(b)>=0&&inside(c.x,c.y)&&enemy(c)<0&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length)out.push({...b,type:'push'});}
@@ -76,11 +79,18 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
 function offer(p,exclude=[],local=false){const pool=cards.map(c=>c[0]).filter(c=>!p.cards.includes(c)&&!exclude.includes(c)&&(!local||!['stealth','nightmare'].includes(c)));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);}
 export function create(n,names=[],local=false){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]];
  const g={n,local,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:0,ply:0,walls:[],traps:[],walks:[],bombs:[],explosionSeq:0,lastExplosion:null,rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],skip:false,recoil:false,doubleLeft:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
+export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;
+ const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)&&!['stealth','nightmare'].includes(id)).slice(0,6);
+ if(p.cards.includes('fund'))p.stock+=5;
+ if(p.cards.includes('thief')){g.players[1].stock--;p.stock++;}
+ for(const v of g.players){v.choosing=false;v.offer=[];}return g;}
+export function advanceTraining(g){if(g.training&&!g.finishedAt&&g.turn===1)next(g);}
+export function expireTurn(g){if(!g.finishedAt&&!g.players.some(p=>p.choosing)){const p=g.players[g.turn];p.skip=false;p.recoil=false;p.doubleLeft=0;g.log.push(p.name+' 시간 종료');next(g);}}
 function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
 function next(g){g.ply++;g.turn=(g.turn+1)%g.n;for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
  for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=box(b.x,b.y);g.players.forEach((p,j)=>{if(j!==b.owner&&cells.some(c=>eq(c,p)))afflict(g,j,b.owner,'silence',true);});g.lastExplosion={x:b.x,y:b.y,seq:++g.explosionSeq};g.log.push('폭탄 범위 효과 발생');}
  g.bombs=g.bombs.filter(b=>b.explodeAt>g.ply);
- if(g.turn===0){g.round++;if([8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer,g.local);}}}
+ if(g.turn===0){g.round++;if(!g.training&&[8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer,g.local);}}}
 function land(g,i){const p=g.players[i],t=g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){const owner=g.traps[t].owner;afflict(g,i,owner,'skip');g.traps.splice(t,1);}
  const w=g.walks.findIndex(v=>eq(v,p));if(w>=0){const v=g.walks[w],d=cardinal[v.dir],dest={x:v.x+d[0],y:v.y+d[1]};
   if(!block(g.walls,p,dest).length&&!g.players.some((q,j)=>j!==i&&eq(q,dest))){Object.assign(p,dest);g.walks.splice(w,1);}}}
@@ -149,7 +159,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  }else{const {list}=options(g,i),m=list.find(v=>v.type===a.type&&eq(v,a));if(!m)throw Error('이동할 수 없습니다.');
   if(m.type==='push'){const j=g.players.findIndex((v,j)=>j!==i&&eq(v,m));const e=g.players[j];if(has(e,'reflect')&&!e.spent.reflect){spend(e,'reflect');g.log.push(e.name+' 반사');const dx=p.x-e.x,dy=p.y-e.y,d={x:p.x+dx,y:p.y+dy};if(inside(d.x,d.y)&&!block(g.walls,p,d).length&&!g.players.some(v=>eq(v,d))){Object.assign(p,d);land(g,i);if(goal(p,i,g))finish(g,i);}}
    else{e.x+=m.x-p.x;e.y+=m.y-p.y;land(g,j);if(goal(e,j,g))finish(g,j);}spend(p,'push');g.log.push(p.name+' 밀치기');}
-  else{p.x=m.x;p.y=m.y;for(const id of m.skills||[])if(!['diagonal','path','engine'].includes(id))spend(p,id);if(m.skills?.includes('engine'))p.stock-=3;if(m.skills?.includes('jump'))p.recoil=true;
+  else{p.x=m.x;p.y=m.y;for(const id of m.skills||[])if(!['diagonal','path','engine','retreat'].includes(id))spend(p,id);if(m.skills?.includes('engine'))p.stock-=3;if(m.skills?.includes('jump'))p.recoil=true;
    p.armed=p.armed.filter(id=>available(p,id));land(g,i);g.log.push(p.name+' 이동');if(goal(p,i,g))finish(g,i);
    if(p.doubleLeft&&!g.finishedAt){p.doubleLeft--;if(p.doubleLeft&&!p.skip&&!p.recoil)return;p.doubleLeft=0;}}
  }
@@ -161,4 +171,4 @@ export function view(g,seat,local,includeWalls=false){if(!g)return null;const pe
  const walls=[];if(includeWalls&&can&&!turn.recoil&&!turn.doubleLeft&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
   const parts=legal(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
  const walkOptions=[];if(can&&available(turn,'walk'))for(let y=0;y<9;y++)for(let x=0;x<9;x++)for(let dir=0;dir<4;dir++)if(walkValid(g,x,y,dir))walkOptions.push({x,y,dir});
- return {...g,players,nightmare:!local&&p.nightmareUntil>g.ply,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:[],shatterOptions:can&&available(turn,'shatter')?strips().filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions};}
+ return {...g,players,nightmare:!local&&p.nightmareUntil>g.ply,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],shatterOptions:can&&available(turn,'shatter')?strips().filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions};}
