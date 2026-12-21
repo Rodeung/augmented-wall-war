@@ -24,7 +24,7 @@ const ns='http://www.w3.org/2000/svg';
 function el(tag,attrs={},parent=$('board')){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n;}
 function target(n,fn,label){n.classList.add('target');n.setAttribute('role','button');n.setAttribute('tabindex','0');n.setAttribute('aria-label',label);n.onclick=fn;n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}};}
 function line(w,stroke,width,opacity=1){const x=w.o==='H'?w.x*60+4:(w.x+1)*60,y=w.o==='H'?(w.y+1)*60:w.y*60+4,len=(w.len||2)*60-8;return el('line',{x1:x,y1:y,x2:w.o==='H'?x+len:x,y2:w.o==='H'?y:y+len,stroke,'stroke-width':width,'stroke-linecap':'round',opacity,'pointer-events':'none'});}
-function cardButton(c,fn){const b=document.createElement('button');b.className='augmentCard';b.innerHTML=`<div class="cardIcon">${icon(c[0])}</div><small>${c[2]}</small><strong>${c[1]}</strong><span>${c[3]}</span>`;b.onclick=fn;return b;}
+function cardButton(c,fn){const b=document.createElement('button');b.className='augmentCard';b.innerHTML=`<div class="cardIcon">${icon(c[0])}</div><small>${c[2]}</small><strong>${c[1]}</strong><span>${c[3]}</span>`;b.onclick=()=>{const r=b.getBoundingClientRect(),ghost=b.cloneNode(true);Object.assign(ghost.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:30,pointerEvents:'none',animation:'none'});document.body.append(ghost);const anim=ghost.animate([{transform:'none',opacity:1},{transform:`translate(${-r.left+12}px,${innerHeight-r.top-r.height-16}px) scale(.45)`,opacity:.5}],{duration:420,easing:'ease-in-out'});anim.onfinish=()=>ghost.remove();fn();};return b;}
 function rotate(d){rot=(rot+d+4)%4;render();}
 function setMode(m){mode=m;rot=0;tone();render();}
 $('move').onclick=()=>setMode('move');$('wall').onclick=()=>setMode('wall');$('ccw').onclick=()=>rotate(-1);$('cw').onclick=()=>rotate(1);
@@ -42,7 +42,7 @@ function draw(g,can){const board=$('board');board.replaceChildren();for(let y=0;
  }else{for(const p of g.options.filter(p=>p.type===mode)){const n=el('circle',{cx:p.x*60+30,cy:p.y*60+30,r:13,fill:dark[owner],stroke:colors[owner],'stroke-width':3});target(n,()=>action(p),`${p.x+1}열 ${p.y+1}행`);}
  if(mode==='move')for(const p of g.blocked){const n=el('circle',{cx:p.x*60+30,cy:p.y*60+30,r:13,fill:'#b52d48',stroke:'#ff7589','stroke-width':3});target(n,()=>{tone('blocked');error('철통 보안으로 인해 넘어갈 수 없습니다');burst('blocked',...(lastPoint||[]));},'철통 보안으로 이동 불가');}}
 }
-function render(){if(!s)return;const g=s.game;$('mode').textContent=s.local?'LOCAL':`ONLINE · ${s.code}`;$('cards').hidden=true;$('result').hidden=true;$('play').hidden=!g;
+function render(){if(!s)return;const g=s.game;$('mode').textContent=s.local?'오프라인':`온라인 · ${s.code}`;$('cards').hidden=true;$('result').hidden=true;$('play').hidden=!g;
  if(!g){$('status').textContent=`방 ${s.code} · ${s.count}/${s.n}명 대기`;return;}
  const pending=g.players.findIndex(p=>!p.card),seat=s.local?(pending>=0?pending:g.turn):s.seat,p=g.players[seat],turn=g.players[g.turn],can=(s.local||s.seat===g.turn)&&pending<0&&g.rank.length<g.n;
  $('status').textContent=g.rank.length===g.n?'경기 종료':pending>=0?'증강 카드 선택 중':`${turn.name} 차례`;
