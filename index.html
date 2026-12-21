@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>증강 장벽전쟁</title><link rel="stylesheet" href="/style.css"></head>
+<body><main>
+<header><div class="brand"><span class="mark">▥</span><div><small>STRATEGY BOARD GAME</small><h1>증강 장벽전쟁</h1></div></div><span class="badge">WEB EDITION</span></header>
+<section id="lobby" class="panel lobby"><div class="eyebrow">GAME LOBBY</div><h2>경기를 시작하세요</h2><p>같은 화면에서 연습하거나 방 코드를 공유해 친구와 대전하세요.</p>
+<label>플레이 인원 <select id="人数"><option value="2">2인 대전</option><option value="4">4인 대전</option></select></label>
+<div class="row"><button id="local">같은 화면에서 플레이</button><button id="create" class="primary">온라인 방 만들기</button></div>
+<div class="divider">또는</div><label>방 코드 <input id="code" maxlength="6" placeholder="예: A1B2C3" autocomplete="off"></label><button id="join">온라인 방 입장</button></section>
+<section id="match" hidden><div class="matchbar"><div><div class="eyebrow" id="mode"></div><h2 id="status"></h2></div><button id="leave">로비로</button></div>
+<div class="layout"><div class="boardpanel"><svg id="board" viewBox="0 0 540 540" role="group" aria-label="9 곱하기 9 게임 보드"></svg><p id="hint"></p></div>
+<aside class="panel"><div class="eyebrow">PLAYERS</div><div id="players"></div><hr><div class="eyebrow">ACTIONS</div><div class="row"><button id="move">말 이동</button><button id="wall">벽 설치</button></div>
+<div id="orient" hidden><p>벽 방향</p><div class="row"><button id="h">가로</button><button id="v">세로</button></div></div>
+<div id="bonusArea"><hr><div class="eyebrow">AUGMENT</div><div id="bonus"></div></div>
+<hr><div class="eyebrow">MATCH LOG</div><div id="log"></div></aside></div></section>
+<p id="error" role="alert"></p><details class="panel rules"><summary>게임 규칙과 증강 설명</summary><p>매 차례 말 이동 또는 벽 설치 중 하나를 선택합니다. 상대가 바로 앞에 있으면 직선으로 뛰어넘습니다. 뒤가 벽이나 보드 끝으로 막혔을 때는 열린 측면으로 이동할 수 있습니다. 모든 플레이어가 목표 줄까지 갈 길을 남겨야 합니다.</p><p>각 플레이어는 자기 차례에 증강 하나를 선택할 수 있습니다. 증강 선택은 턴을 소모하지 않으며 선택 후 변경할 수 없습니다. 질주는 빈칸 두 칸을 직선으로 이동합니다. 대각선은 열린 두 경로 중 하나를 통해 빈 대각선 칸으로 이동합니다. 벽 보충은 한 턴을 사용해 벽 하나를 얻습니다. 각 증강은 한 번만 사용합니다.</p></details>
+</main><script type="module" src="/app.js"></script></body></html>

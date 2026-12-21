@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: augmented-wall-war
+    runtime: node
+    buildCommand: npm install
+    startCommand: node server.mjs
