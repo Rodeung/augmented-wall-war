@@ -10,14 +10,16 @@ export const cards=[
  ['trap','덫','액티브 1회','현재 칸에 덫을 설치합니다. 밟은 적은 다음 차례에 이동할 수 없습니다.'],
  ['stealth','은신','패시브','상대에게 보이지 않으며 상대 주변 5×5 안에서는 흐릿하게 보입니다.'],
  ['push','밀치기','액티브 1회','붙어 있는 적을 그 방향으로 한 칸 밀어냅니다.'],
- ['jump','점프','액티브 1회','다음 이동에서 벽을 넘어갑니다. 이동 후 다음 차례는 반동으로 건너뜁니다.'],
- ['split','갈라치기','액티브','다음 두 벽을 길이 한 칸으로 설치합니다.']
+ ['jump','점프','액티브 1회','벽을 넘어 한 칸 이동합니다. 이동 후 다음 차례는 반동으로 건너뜁니다.'],
+ ['split','갈라치기','액티브 2회','다음 두 벽을 길이 한 칸으로 설치합니다.'],
+ ['shatter','분쇄','액티브 1회','내 주변 3×3 안의 1×3 구역에 걸친 벽을 부숩니다.'],
+ ['wave','해일','액티브 1회','한 방향으로 해일을 보내 벽을 부수고 적의 다음 이동을 막습니다. Q/E로 방향을 바꿉니다.']
 ];
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const has=(p,id)=>p.cards.includes(id);
-const limit=id=>id==='phase'||id==='split'?2:['cwall','plus','speed','diagonal','trap','push','jump'].includes(id)?1:Infinity;
+const limit=id=>id==='phase'||id==='split'?2:['cwall','plus','speed','diagonal','trap','push','jump','shatter','wave'].includes(id)?1:Infinity;
 const available=(p,id)=>has(p,id)&&(p.spent[id]||0)<limit(id);
 const spend=(p,id)=>{p.spent[id]=(p.spent[id]||0)+1;};
 const goal=(p,i,n)=>n===2?(i===0?p.y===8:p.y===0):[p.y===8,p.x===0,p.y===0,p.x===8][i];
@@ -45,7 +47,7 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
  const speed=p.armed.includes('speed')&&available(p,'speed'),jump=p.armed.includes('jump')&&available(p,'jump'),diag=available(p,'diagonal');
  if(speed||jump){for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};const j=enemy(b);if(j>=0&&has(g.players[j],'security'))continue;
   if(jump&&!speed&&inside(b.x,b.y)&&j<0)add(b,'combo',{skills:['jump']});
-  if(inside(c.x,c.y)&&enemy(c)<0&&(jump||(!block(g.walls,p,b).length&&!block(g.walls,b,c).length)))add(c,'combo',{skills:[...(speed?['speed']:[]),...(jump?['jump']:[])]});}}
+  if(speed&&inside(c.x,c.y)&&enemy(c)<0&&(jump||(!block(g.walls,p,b).length&&!block(g.walls,b,c).length)))add(c,'combo',{skills:[...(speed?['speed']:[]),...(jump?['jump']:[])]});}}
  if(diag)for(const dx of [-1,1])for(const dy of [-1,1]){const b={x:p.x+dx,y:p.y},c={x:p.x+dx,y:p.y+dy},d={x:p.x,y:p.y+dy};const open=(a,b)=>pass(a,b,false,jump);
   if(!speed&&inside(c.x,c.y)&&((open(p,b)&&open(b,c)&&enemy(b)<0)||(open(p,d)&&open(d,c)&&enemy(d)<0)))add(c,'combo',{skills:['diagonal',...(jump?['jump']:[])]});
   if(speed){const e={x:p.x+2*dx,y:p.y+2*dy},m={x:p.x+dx,y:p.y+dy};const diagonalStep=(a,c)=>{const b={x:c.x,y:a.y},d={x:a.x,y:c.y};return (open(a,b)&&open(b,c)&&enemy(b)<0)||(open(a,d)&&open(d,c)&&enemy(d)<0);};
@@ -58,6 +60,14 @@ export function create(n,names=[]){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4]
 function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
 function next(g){g.turn=(g.turn+1)%g.n;if(g.turn===0){g.round++;if([8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer);}}}
 function land(g,i){const p=g.players[i],t=g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){p.skip=true;g.traps.splice(t,1);}}
+const cardinal=[[1,0],[0,1],[-1,0],[0,-1]];
+function strips(p){const out=[];for(const o of ['H','V'])for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++){
+ const cells=[-1,0,1].map(d=>({x:x+(o==='H'?d:0),y:y+(o==='V'?d:0)}));
+ if(cells.every(c=>inside(c.x,c.y)&&Math.abs(c.x-p.x)<=1&&Math.abs(c.y-p.y)<=1))out.push({x,y,o,cells});
+}return out;}
+function touches(w,c){return w.o==='H'?c.x>=w.x&&c.x<w.x+(w.len||2)&&(c.y===w.y||c.y===w.y+1):c.y>=w.y&&c.y<w.y+(w.len||2)&&(c.x===w.x||c.x===w.x+1);}
+function waveLine(g,p,dir){const [dx,dy]=cardinal[dir],cells=[],walls=new Set();let a=p;
+ while(inside(a.x+dx,a.y+dy)){const b={x:a.x+dx,y:a.y+dy};cells.push(b);for(const w of block(g.walls,a,b))walls.add(w);a=b;}return {cells,walls};}
 export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니다.');const p=g.players[i];if(!p)throw Error('플레이어가 없습니다.');
  if(p.choosing){if(a.type==='reroll'&&!p.rerolled){const prev=p.offer;p.offer=offer(p,prev);p.rerolled=true;return;}
   if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');p.cards.push(a.id);p.choosing=false;return;}
@@ -69,6 +79,14 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   if(type&&(!['cwall','plus','split'].includes(type)||!available(p,type)||!p.armed.includes(type)))throw Error('증강을 사용할 수 없습니다.');
   const ws=legal(g,i,a.x,a.y,a.o,((Number(a.rot)||0)%4+4)%4,type);if(!ws)throw Error('벽을 설치할 수 없습니다.');
   g.walls.push(...ws.map(w=>({...w,owner:i})));p.stock--;if(type){spend(p,type);if(!available(p,type))p.armed=p.armed.filter(v=>v!==type);}p.skip=false;g.log.push(p.name+' 벽 설치');
+ }else if(a.type==='shatter'){if(!available(p,'shatter'))throw Error('분쇄를 사용할 수 없습니다.');
+  const strip=strips(p).find(v=>v.x===a.x&&v.y===a.y&&v.o===a.o);if(!strip)throw Error('분쇄 범위를 확인하세요.');
+  const hit=g.walls.filter(w=>strip.cells.some(c=>touches(w,c)));if(!hit.length)throw Error('범위에 벽이 없습니다.');
+  g.walls=g.walls.filter(w=>!hit.includes(w));spend(p,'shatter');g.log.push(p.name+' 분쇄');
+ }else if(a.type==='wave'){if(!available(p,'wave')||!Number.isInteger(a.dir)||a.dir<0||a.dir>3)throw Error('해일 방향을 확인하세요.');
+  const {cells,walls}=waveLine(g,p,a.dir);g.walls=g.walls.filter(w=>!walls.has(w));
+  g.players.forEach((v,j)=>{if(j!==i&&!g.rank.includes(j)&&cells.some(c=>eq(c,v)))v.skip=true;});
+  spend(p,'wave');g.log.push(p.name+' 해일');
  }else if(a.type==='trap'){if(!available(p,'trap'))throw Error('덫을 사용할 수 없습니다.');g.traps.push({x:p.x,y:p.y,owner:i});spend(p,'trap');g.log.push(p.name+' 덫 설치');
  }else{const {list}=options(g,i),m=list.find(v=>v.type===a.type&&eq(v,a));if(!m)throw Error('이동할 수 없습니다.');
   if(m.type==='push'){const j=g.players.findIndex((v,j)=>j!==i&&eq(v,m));const e=g.players[j];e.x+=m.x-p.x;e.y+=m.y-p.y;land(g,j);spend(p,'push');if(goal(e,j,g.n))finish(g,j);g.log.push(p.name+' 밀치기');}
@@ -82,4 +100,4 @@ export function view(g,seat,local){if(!g)return null;const pending=g.players.fin
  const special=can?turn.armed.find(v=>['cwall','plus','split'].includes(v)&&available(turn,v))||null:null;
  const walls=[];if(can&&!turn.recoil&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
   const parts=legal(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
- return {...g,players,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],traps:g.traps};}
+ return {...g,players,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],shatterOptions:can&&available(turn,'shatter')?strips(turn).filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],waveLines:can&&available(turn,'wave')?cardinal.map((_,d)=>waveLine(g,turn,d).cells):[],traps:g.traps};}
