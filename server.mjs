@@ -5,11 +5,11 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {create,createTraining,createAI,advanceTraining,advanceAI,expireTurn,act,view,cards} from './engine.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url)),rooms=new Map();
-const assets=new Map(await Promise.all(['index.html','app.js','style.css','logo.svg'].map(async f=>[f,await readFile(path.join(root,f))])));
+const assets=new Map(await Promise.all(['index.html','app.js','style.css','polish.css','logo.svg'].map(async f=>[f,await readFile(path.join(root,f))])));
 const id=()=>randomBytes(18).toString('hex');
 const name=(v,fallback)=>String(v||'').trim().slice(0,16)||fallback;
 const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead(s,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(v));};
- try{const u=new URL(req.url,'http://localhost');if(req.method==='GET'&&['/','/app.js','/style.css','/logo.svg'].includes(u.pathname)){const f=u.pathname==='/'?'index.html':u.pathname.slice(1);res.writeHead(200,{'Content-Type':(f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.svg')?'image/svg+xml':'text/css')+'; charset=utf-8','Cache-Control':'no-cache'});res.end(assets.get(f));return;}
+ try{const u=new URL(req.url,'http://localhost');if(req.method==='GET'&&['/','/app.js','/style.css','/polish.css','/logo.svg'].includes(u.pathname)){const f=u.pathname==='/'?'index.html':u.pathname.slice(1);res.writeHead(200,{'Content-Type':(f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.svg')?'image/svg+xml':'text/css')+'; charset=utf-8','Cache-Control':'no-cache'});res.end(assets.get(f));return;}
  let a=Object.fromEntries(u.searchParams);if(req.method==='POST'){let s='';for await(const c of req){s+=c;if(s.length>4096)throw Error('요청이 너무 큽니다.');}a=JSON.parse(s||'{}');}
  const output=(r,i,walls=false)=>{const effect=r.effect,hidden=effect&&r.game&&!r.local&&effect.by!==i&&r.game.players[effect.by]?.cards.includes('stealth')&&!r.game.players[effect.by]?.hacked;
  return {code:r.code,n:r.n,local:r.local,seat:i,count:r.tokens.length,version:r.version||0,effect:hidden?null:effect,cards,ready:r.ready,rematch:r.votes,deadline:r.deadline||null,game:view(r.game,i,r.local,walls)};};
