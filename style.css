@@ -68,3 +68,11 @@ body[data-theme=light] .stateBadge{color:#844509}
  .matchbar{gap:6px}.matchbar h2{font-size:20px}.cardGrid{min-width:0}
  .eventNotice{max-width:92vw;text-align:center}
 }
+
+.cancelAction{border:2px solid #f06473!important}.skipAction{font-size:.8rem;padding:.4rem .65rem;opacity:.85}
+.largeChoices{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;margin:16px 0}
+.largeChoices button{min-height:68px;font-size:1.25rem;border-radius:14px}
+.cancelAction{border:2px solid #f06473!important}
+.skipAction{font-size:.8rem!important;padding:.4rem .65rem!important;min-height:32px!important;width:auto!important;opacity:.85}
+#difficultyLabel p{font-weight:700;margin-top:16px}
+@media(max-width:420px){.largeChoices{gap:6px}.largeChoices button{font-size:1rem;min-height:58px;padding:8px}}
