@@ -1,0 +1,27 @@
+main:has(#dexMenu:not([hidden])){max-width:1680px}
+.lobby:has(#dexMenu:not([hidden])){max-width:none;margin:18px auto;padding:clamp(16px,2.2vw,32px)}
+#dexMenu .dexTools{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin:18px 0}
+#dexLayout{flex:none;width:46px;padding:0;font-size:23px}
+#dexSearch{min-width:0;flex:1;max-width:420px}
+#dexFilter{flex:none}
+#dexList{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;max-height:68vh;padding:3px 5px 12px 2px;align-items:stretch}
+#dexList .augmentCard{align-items:flex-start;justify-content:flex-start;text-align:left;padding:16px;gap:8px;min-height:0;aspect-ratio:auto;background:linear-gradient(145deg,#30405b,#1b2739);color:#edf2fa;overflow-wrap:anywhere}
+#dexList .cardIcon{width:42px;height:42px;margin-bottom:3px;flex:none}
+#dexList .augmentCard strong{font-size:18px;line-height:1.25}
+#dexList .augmentCard span{font-size:14px;line-height:1.5;color:#d4ddeb}
+#dexList .augmentCard small{font-size:12px;line-height:1.3}
+#dexMenu[data-layout=list] #dexList{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dexMenu[data-layout=list] .augmentCard{display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-content:start}
+#dexMenu[data-layout=list] .cardIcon{grid-row:span 2}
+#dexMenu[data-layout=list] .augmentCard span{grid-column:1/-1}
+.greenBorder{animation:greenFlow 1.5s linear infinite}
+.greenFlash{animation:greenAppear .85s ease-out both;transform-box:fill-box;transform-origin:center}
+@keyframes greenFlow{to{stroke-dashoffset:-30}}
+@keyframes greenAppear{0%{opacity:.25;transform:scale(.88)}35%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}
+.movePreviewInfo{padding:9px 12px;margin-top:8px;border:1px solid var(--line);border-radius:9px;color:var(--accent);font-weight:650;font-size:14px}
+body[data-theme=light] #dexList .augmentCard{background:linear-gradient(145deg,#f2f6fc,#e0e9f5);color:#17263b;border-color:#a7b8ce}
+body[data-theme=light] #dexList .augmentCard span,body[data-theme=light] #dexList .augmentCard small{color:#34465e}
+@media(max-width:1150px){#dexList{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){#dexList,#dexMenu[data-layout=list] #dexList{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#dexList .augmentCard{padding:12px}}
+@media(max-width:560px){#dexList,#dexMenu[data-layout=list] #dexList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#dexList .augmentCard{padding:10px}#dexList .augmentCard span{font-size:13px}#dexMenu[data-layout=list] .augmentCard{display:flex}#dexMenu .dexTools{gap:5px}#dexFilter{padding:8px}}
+@media(prefers-reduced-motion:reduce){.greenBorder,.greenFlash{animation:none}}
