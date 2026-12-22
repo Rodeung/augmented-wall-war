@@ -25,3 +25,7 @@ body[data-theme=light] #dexList .augmentCard span,body[data-theme=light] #dexLis
 @media(max-width:800px){#dexList,#dexMenu[data-layout=list] #dexList{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#dexList .augmentCard{padding:12px}}
 @media(max-width:560px){#dexList,#dexMenu[data-layout=list] #dexList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#dexList .augmentCard{padding:10px}#dexList .augmentCard span{font-size:13px}#dexMenu[data-layout=list] .augmentCard{display:flex}#dexMenu .dexTools{gap:5px}#dexFilter{padding:8px}}
 @media(prefers-reduced-motion:reduce){.greenBorder,.greenFlash{animation:none}}
+#dexMenu .dexTools{flex-wrap:wrap}
+.categoryTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.categoryTags i{font-style:normal;font-size:11px;color:var(--accent);border:1px solid var(--line);border-radius:20px;padding:2px 7px}
+#dexMenu[data-layout=list] .categoryTags{grid-column:1/-1}
