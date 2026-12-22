@@ -26,7 +26,7 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(u.pathname==='/api/rematch'&&req.method==='POST'&&r.game?.finishedAt){if(!r.votes.includes(seat))r.votes.push(seat);
  if(r.local||r.votes.length===r.n){r.game=r.game.training?createTraining(r.game.players[0].cards):r.game.ai?createAI(r.n,r.names,r.game.difficulty):create(r.n,r.names,r.local);r.votes=[];r.effect=null;r.deadline=null;}r.version=(r.version||0)+1;send(200,output(r,seat));return;}
  if(u.pathname==='/api/action'&&req.method==='POST'&&r.game){let i=seat;if(r.local)i=['card','reroll'].includes(a.action.type)?r.game.players.findIndex(p=>p.choosing):r.game.turn;
- const a1=a.action,p=r.game.players[i],origin={x:p.x,y:p.y},oldSteps=p.steps,oldStock=r.game.players.map(v=>v.stock),architectReady=p.architectReady,wasIllegal=p.armed.includes('illegal'),oldTurn=r.game.turn,wasChoosing=r.game.players.some(v=>v.choosing),explosions=r.game.explosionSeq,strikes=r.game.strikeSeq,reflects=r.game.players.map(v=>v.spent.reflect||0);act(r.game,i,a1);advanceTraining(r.game);advanceAI(r.game);r.version=(r.version||0)+1;
+ const a1=a.action,p=r.game.players[i],origin={x:p.x,y:p.y},oldSteps=p.steps,oldStock=r.game.players.map(v=>v.stock),architectReady=p.architectReady,wasIllegal=p.armed.includes('illegal'),oldTurn=r.game.turn,wasChoosing=r.game.players.some(v=>v.choosing),explosions=r.game.explosionSeq,strikes=r.game.strikeSeq,freezeSeq=r.game.freezeSeq||0,reflects=r.game.players.map(v=>v.spent.reflect||0);act(r.game,i,a1);advanceTraining(r.game);advanceAI(r.game);r.version=(r.version||0)+1;
  if(r.timer){if(r.game.finishedAt||r.game.players.some(v=>v.choosing))r.deadline=null;else if(wasChoosing||oldTurn!==r.game.turn)r.deadline=Date.now()+r.timer*1000;}
  const ids=a1.type==='combo'?[...(a1.skills||[])]:a1.special?[a1.special]:a1.id?[a1.id]:[a1.type];
  if(p.steps>oldSteps&&!p.hacked){if(p.cards.includes('fire'))ids.push('fire');if(p.cards.includes('reward')&&Math.floor(p.steps/4)>Math.floor(oldSteps/4))ids.push('reward');}
@@ -36,7 +36,7 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(r.game.players.some((v,j)=>v.cards.includes('refund')&&v.stock>oldStock[j]))ids.push('refund');
  if(r.game.players.some((v,j)=>(v.spent.reflect||0)>reflects[j]))ids.push('reflect');
  const positioned=['move','combo','push','wave','walk','bomb','shatter','green','cloud'].includes(a1.type);
- r.effect={ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,target:a1.target,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null};
+ r.effect={ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,target:a1.target,coinFlips:a1.type==='coin'?p.coinFlips:null,freeze:r.game.freezeSeq!==freezeSeq?r.game.lastFreeze:null,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null};
  send(200,output(r,seat));return;}
  send(404,{error:'찾을 수 없습니다.'});
  }catch(e){send(400,{error:e.message});}});
