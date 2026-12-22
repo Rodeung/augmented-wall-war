@@ -19,8 +19,6 @@ function exercise(id,other){
  if(['cwall','plus','split'].includes(id)){
   run({type:'arm',id});run({type:'wall',x:3,y:3,o:'H',rot:0,special:id});
   assert(g.walls.length);assert.equal(p.spent[id],1);
- }else if(id==='sidekick'&&other==='diagonal'){
-  run({type:'arm',id});assert(!view(g,0,false).options.some(v=>v.skills?.includes('sidekick')));
  }else if(['speed','jump','sidekick'].includes(id)){
   run({type:'arm',id});const m=view(g,0,false).options.find(v=>v.skills?.includes(id));assert(m,id);run(m);
   assert.equal(p.spent[id],1);
@@ -87,13 +85,21 @@ test('C 벽과 십자 벽은 모든 회전에서 크기를 유지한다',()=>{
   assert.deepEqual(lengths,id==='cwall'?[1,1,1]:[2,2]);
  }
 });
-test('불길을 지나가면 벽이 줄고 새 불길은 3라운드 동안 남는다',()=>{
+test('불길을 지나가면 벽이 줄고 새 불길은 4라운드 동안 남는다',()=>{
  const g=fresh(['speed','fire']);Object.assign(g.players[1],{x:0,y:0});
  g.fires=[{x:4,y:5,owner:1,until:6}];const stock=g.players[0].stock;
  act(g,0,{type:'arm',id:'speed'});
  const m=view(g,0,false).options.find(v=>v.x===4&&v.y===6&&v.skills?.includes('speed'));assert(m);act(g,0,m);
  assert.equal(g.players[0].stock,stock-1);
- assert(g.fires.some(f=>f.owner===0&&f.x===4&&f.y===4&&f.until===6));
+ assert(g.fires.some(f=>f.owner===0&&f.x===4&&f.y===4&&f.until===8));
+});
+test('드리프트와 신속·대각선·엔진·점프 동시 적용',()=>{
+ const g=fresh(['sidekick','speed','diagonal','engine','jump']);Object.assign(g.players[0],{x:4,y:3});
+ Object.assign(g.players[1],{x:8,y:0});
+ for(const id of ['sidekick','speed','jump'])act(g,0,{type:'arm',id});
+ const m=view(g,0,false).options.find(v=>['sidekick','speed','diagonal','engine','jump'].every(id=>v.skills?.includes(id)));
+ assert(m);const stock=g.players[0].stock;act(g,0,m);
+ assert.equal(g.players[0].stock,stock-3);assert(g.players[0].recoil);assert.equal(g.players[0].spent.sidekick,1);
 });
 test('동결은 현재 도감과 카드 선택에서 제외된다',()=>{
  assert(!cards.some(c=>c[0]==='freeze'));
