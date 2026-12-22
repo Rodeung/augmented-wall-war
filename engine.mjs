@@ -10,14 +10,14 @@ export const cards=[
  ['stealth','은신','패시브 · 온라인','상대에게 내 말이 보이지 않습니다. 상대의 5×5 범위 안에서는 흐릿하게 보입니다.'],
  ['push','밀치기','액티브 1회','인접한 상대를 밀어내는 방향으로 한 칸 이동시킵니다.'],
  ['jump','점프','액티브 1회','벽을 넘어 한 칸 이동합니다. 다음 차례는 반동으로 건너뜁니다.'],
- ['split','갈라치기','액티브 1회','다음 벽의 길이를 일반 벽의 절반으로 줄입니다.'],
+ ['split','1/2','액티브 1회','다음 벽을 한 칸 길이로 설치합니다. 일반 벽 길이의 절반입니다.'],
  ['shatter','분쇄','액티브 1회','내 주변 3×3 안에서 1×3 구역을 골라 벽의 해당 부분을 부숩니다.'],
  ['wave','해일','액티브 1회','마우스로 행이나 열을 고릅니다. Q/E로 방향을 바꾸며, 해일은 지나간 벽 일부를 부수고 상대의 다음 이동을 막습니다.'],
  ['sidekick','드리프트','액티브 1회','좌우로 한 칸 돌아 앞으로 한 칸 간 뒤 옆으로 돌아옵니다. 회전 버튼으로 방향을 바꿉니다. 돌아갈 길이 열려 있어야 하며 도착점 너머의 적은 밀립니다. 이동 시 차례가 끝납니다.'],
  ['retreat','후퇴','패시브','목표 반대 방향으로 벽과 말을 만나기 전까지 원하는 만큼 이동합니다.'],
  ['double','1타2피','액티브 1회','이번 차례에 말을 두 번 이동할 수 있습니다.'],
  ['nightmare','악몽','액티브 1회 · 온라인','선택한 상대의 다음 차례가 끝날 때까지 상대 화면의 보드를 어두운 남색으로 가립니다. 말은 보입니다.'],
- ['disrupt','교란','액티브 1회','내 목표 줄을 제외한 빈 칸으로 무작위 순간이동합니다.'],
+ ['disrupt','순간이동','액티브 1회','내 주변 5×5 안의 빈 칸으로 무작위 이동합니다. 내 목표 줄과 현재 칸은 제외합니다.'],
  ['reverse','반전','액티브 1회','말과 목표 방향은 그대로 두고 벽과 보드 효과를 좌우 또는 상하로 뒤집습니다.'],
  ['walk','무빙워크','액티브 1회','방향이 있는 두 칸의 이동로를 설치합니다. 시작 칸에 들어온 말은 끝 칸으로 이동하고 이동로는 사라집니다. Q/E로 회전합니다.'],
  ['thief','도둑','패시브','획득 시 각 상대의 보유 벽을 한 개씩 가져옵니다. 상대에게 벽이 없으면 가져올 수 없습니다.'],
@@ -29,7 +29,6 @@ export const cards=[
  ['green','그린벨트','액티브 1회','회전 가능한 2×1 구역에 새 벽을 설치하지 못하게 합니다. 기존 벽은 남습니다. 설치하면 차례가 끝납니다.'],
  ['cloud','먹구름','액티브 1회','3×3 구역에서 한 바퀴마다 두 곳에 번개가 칩니다. 네 번 내리며 맞은 상대는 다음 차례 행동할 수 없습니다. 설치해도 차례는 끝나지 않습니다.'],
  ['concrete','철근 콘크리트','패시브','내가 설치한 벽은 파괴되거나 이동하지 않습니다. 보드 반전에는 함께 뒤집힙니다.'],
- ['freeze','동결','액티브 1회','주변 부채꼴 세 칸의 벽을 얼립니다. 언 벽은 한 번 때려 깰 수 있습니다.'],
  ['fire','불길붙이','패시브','지나간 칸에 3턴간 불길을 남깁니다. 적이 밟으면 벽을 한 개 잃습니다.'],
  ['reward','리워드 워크','패시브','네 칸 이동할 때마다 벽을 한 개 얻습니다.']
 ];
@@ -41,7 +40,7 @@ for(const c of cards){if(!c[2].startsWith('액티브'))continue;
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
-const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud','freeze']);
+const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud']);
 const has=(p,id)=>!p.hacked&&p.cards.includes(id);
 const limit=id=>id==='speed'?2:active.has(id)||id==='reflect'?1:Infinity;
 const available=(p,id)=>has(p,id)&&!(p.silenced&&active.has(id))&&(p.spent[id]||0)<limit(id);
@@ -54,8 +53,13 @@ function conflict(a,b){const seg=w=>w.o==='H'?[w.x,w.y+1,w.x+(w.len||2),w.y+1]:[
  if(a.o===b.o)return a.o==='H'?A[1]===B[1]&&Math.max(A[0],B[0])<Math.min(A[2],B[2]):A[0]===B[0]&&Math.max(A[1],B[1])<Math.min(A[3],B[3]);
  const H=a.o==='H'?A:B,V=a.o==='V'?A:B;return V[0]>H[0]&&V[0]<H[2]&&H[1]>V[1]&&H[1]<V[3];}
 function shape(x,y,o,type,rot){if(!type)return [{x,y,o}];if(type==='split')return [{x,y,o,len:1}];
- const seg=type==='cwall'?[[[0,-1],[-1,-1]],[[-1,-1],[-1,1]],[[-1,1],[0,1]]]:[[[-1,0],[1,0]],[[0,-1],[0,1]]];
- return seg.map(pair=>{const pts=pair.map(([a,b])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a];return [a+x+1,b+y+1];});const [[a,b],[c,d]]=pts;return {...(b===d?{x:Math.min(a,c),y:b-1,o:'H'}:{x:a-1,y:Math.min(b,d),o:'V'}),len:Math.abs(a-c)+Math.abs(b-d)};});}
+ if(type==='cwall'){
+  const edges=[[[-1,-1],[1,-1]],[[-1,-1],[-1,1]],[[-1,1],[1,1]]];
+  return edges.map(pair=>{const pts=pair.map(([a,b])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a];return [x+(1+a)/2,y+(1+b)/2];});
+   const [[a,b],[c,d]]=pts;return b===d?{x:Math.min(a,c),y:b-1,o:'H',len:1}:{x:a-1,y:Math.min(b,d),o:'V',len:1};});
+ }
+ const seg=[[[-1,0],[1,0]],[[0,-1],[0,1]]];
+ return seg.map(pair=>{const pts=pair.map(([a,b])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a];return [a+x+1,b+y+1];});const [[a,b],[c,d]]=pts;return b===d?{x:Math.min(a,c),y:b-1,o:'H',len:2}:{x:a-1,y:Math.min(b,d),o:'V',len:2};});}
 function legal(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>7||y<0||y>7||!['H','V'].includes(o))return null;
  const ws=shape(x,y,o,type,rot);if(ws.some(w=>w.x<0||w.x>7||w.y<0||w.y>7||g.walls.some(v=>conflict(w,v))))return null;
  if(ws.some(w=>g.greens.some(v=>greenCells(v).some(c=>touches(w,c)))))return null;
@@ -224,8 +228,9 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  }else if(a.type==='bomb'){if(!available(p,'bomb')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>7||a.y>7||!box(a.x,a.y).every(c=>Math.abs(c.x-p.x)<=2&&Math.abs(c.y-p.y)<=2))throw Error('폭탄 범위를 확인하세요.');
   g.bombs.push({x:a.x,y:a.y,owner:i,explodeAt:g.ply+g.n});spend(p,'bomb');g.log.push(p.name+' 폭탄');
  }else if(a.type==='disrupt'){if(!available(p,'disrupt'))throw Error('증강을 사용할 수 없습니다.');
-  const cells=[];for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(!goal({x,y},i,g)&&!g.players.some(v=>eq(v,{x,y})))cells.push({x,y});
-  Object.assign(p,cells[Math.floor(Math.random()*cells.length)]);spend(p,'disrupt');land(g,i);g.log.push(p.name+' 교란');if(goal(p,i,g))finish(g,i);
+  const cells=[];for(let y=Math.max(0,p.y-2);y<=Math.min(8,p.y+2);y++)for(let x=Math.max(0,p.x-2);x<=Math.min(8,p.x+2);x++)if(!goal({x,y},i,g)&&!g.players.some(v=>eq(v,{x,y})))cells.push({x,y});
+  if(!cells.length)throw Error('주변에 순간이동할 빈 칸이 없습니다.');
+  Object.assign(p,cells[Math.floor(Math.random()*cells.length)]);spend(p,'disrupt');land(g,i);g.log.push(p.name+' 순간이동');
  }else if(a.type==='reverse'){if(!available(p,'reverse')||!['x','y'].includes(a.axis))throw Error('반전 방향을 선택하세요.');
   reverseBoard(g,a.axis);spend(p,'reverse');g.log.push(p.name+' 반전');
  }else if(a.type==='wall'){if(!p.stock||pressure(g,i)||p.recoil)throw Error('벽을 설치할 수 없습니다.');const type=a.special||null;
@@ -248,7 +253,9 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
    if(j>=0&&inside(c.x,c.y)&&!g.players.some(v=>eq(v,c))&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length){Object.assign(g.players[j],c);land(g,j);if(goal(g.players[j],j,g))finish(g,j);}}
    const distance=Math.max(Math.abs(p.x-origin.x),Math.abs(p.y-origin.y));p.steps+=distance;
    if(has(p,'reward')){const earned=Math.floor(p.steps/4)-Math.floor((p.steps-distance)/4);p.stock+=earned;}
-   if(has(p,'fire')){const steps=Math.max(1,distance);for(let k=0;k<steps;k++){const x=Math.round(origin.x+(p.x-origin.x)*k/steps),y=Math.round(origin.y+(p.y-origin.y)*k/steps);g.fires=g.fires.filter(f=>!(f.owner===i&&f.x===x&&f.y===y));g.fires.push({x,y,owner:i,until:g.ply+3*g.n});}}
+   const steps=Math.max(1,distance),trail=m.trail?[origin,...m.trail]:Array.from({length:steps+1},(_,k)=>({x:Math.round(origin.x+(p.x-origin.x)*k/steps),y:Math.round(origin.y+(p.y-origin.y)*k/steps)}));
+   for(const c of trail.slice(1,-1))if(g.fires.some(f=>f.owner!==i&&eq(f,c)))p.stock=Math.max(0,p.stock-1);
+   if(has(p,'fire'))for(const {x,y} of trail.slice(0,-1)){g.fires=g.fires.filter(f=>!(f.owner===i&&f.x===x&&f.y===y));g.fires.push({x,y,owner:i,until:g.ply+3*g.n});}
    for(const id of m.skills||[])if(!['diagonal','path','engine','retreat'].includes(id))spend(p,id);if(m.skills?.includes('engine'))p.stock-=3;if(m.skills?.includes('jump'))p.recoil=true;
    p.armed=p.armed.filter(id=>available(p,id));land(g,i);g.log.push(p.name+' 이동');if(goal(p,i,g))finish(g,i);
    if(p.doubleLeft&&!g.finishedAt){p.doubleLeft--;if(p.doubleLeft&&!p.skip&&!p.recoil)return;p.doubleLeft=0;}}

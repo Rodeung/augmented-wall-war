@@ -76,3 +76,7 @@ body[data-theme=light] .stateBadge{color:#844509}
 .skipAction{font-size:.8rem!important;padding:.4rem .65rem!important;min-height:32px!important;width:auto!important;opacity:.85}
 #difficultyLabel p{font-weight:700;margin-top:16px}
 @media(max-width:420px){.largeChoices{gap:6px}.largeChoices button{font-size:1rem;min-height:58px;padding:8px}}
+.patchVersion{font-size:10px!important;letter-spacing:.05em;opacity:.75}
+.paralysisMark{transform-box:fill-box;transform-origin:center;animation:paralysisPulse .7s ease-in-out infinite alternate}
+@keyframes paralysisPulse{from{opacity:.65;filter:drop-shadow(0 0 1px #ffe66b)}to{opacity:1;filter:drop-shadow(0 0 5px #ffe66b)}}
+@media(prefers-reduced-motion:reduce){.paralysisMark{animation:none}}
