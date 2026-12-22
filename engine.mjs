@@ -16,7 +16,7 @@ export const cards=[
  ['sidekick','드리프트','액티브 1회',"열린 ㄷ 경로로 돌아갑니다. 회전 가능. 도착점의 적은 밀립니다."],
  ['retreat','후퇴','패시브',"목표 반대 방향으로 벽이나 말 앞까지 원하는 만큼 갑니다."],
  ['double','1타2피','액티브 1회',"이번 턴에 두 번 이동합니다."],
- ['nightmare','악몽','액티브 1회 · 온라인',"적 한 명의 보드를 다음 턴 종료까지 가립니다. 말은 보입니다."],
+ ['nightmare','암막','액티브 1회 · 온라인','적 한 명은 다음 차례가 끝날 때까지 자기 말 외에는 아무것도 볼 수 없습니다.'],
  ['disrupt','순간이동','액티브 1회',"주변 5×5의 빈 칸으로 무작위 이동합니다. 목표 줄 제외."],
  ['reverse','반전','액티브 1회',"말은 그대로 두고 벽과 보드 효과를 좌우·상하 반전합니다."],
  ['walk','무빙워크','액티브 1회',"방향을 정해 2칸 이동로를 놓습니다. 밟으면 끝으로 이동하고 사라집니다."],
@@ -37,13 +37,15 @@ export const cards=[
  ['triple','트리플 악셀','패시브','세 번 이동할 때마다 내 말과 상하좌우로 맞닿은 벽 한 조각을 얼립니다. 얼음 벽은 그쪽으로 이동해 제자리에서 깨야 합니다. 얼음은 3턴 뒤 녹습니다.'],
  ['coin','동전던지기','액티브 1회','동전을 던집니다. 앞면이 나오면 한 칸 이동 기회를 얻고 다시 던집니다. 뒷면이면 멈춥니다. 첫 결과가 뒷면이면 이동하지 못합니다. 얻은 이동은 한 칸씩 선택합니다.'],
  ['reward','리워드 워크','패시브',"4칸 이동할 때마다 벽 1개를 받습니다."],
- ['storm','태풍','액티브 1회','선택한 3×3 구역의 말과 벽 등 배치물을 시계 방향으로 한 칸 회전시킵니다.'],
+ ['storm','태풍','액티브 1회','선택한 칸을 중심으로 범위 안을 시계 방향으로 한 번 돌립니다.'],
+ ['door','도어','액티브 1회','내 말에 붙은 벽 한 조각을 회전으로 정한 좌우 방향으로 한 칸 옮깁니다.'],
+ ['finishline','결승선','패시브','승리 칸까지 같은 방향으로 두 칸 남았다면 한 번에 두 칸 이동할 수 있습니다.'],
  ['firewall','방화벽','패시브','처음 설치한 벽이 방화벽이 됩니다. 벽 양옆 칸에 불길을 남겨, 지나가는 적은 벽 1개를 잃습니다.']
 ];
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
-const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud','illegal','coin','storm']);
+const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud','illegal','coin','storm','door']);
 const has=(p,id)=>!p.hacked&&p.cards.includes(id);
 const limit=id=>id==='speed'||id==='split'?2:active.has(id)||id==='reflect'?1:Infinity;
 const available=(p,id)=>has(p,id)&&!(p.silenced&&active.has(id))&&(p.spent[id]||0)<limit(id);
@@ -68,6 +70,28 @@ function legal(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)
  if(ws.some(w=>g.greens.some(v=>greenCells(v).some(c=>touches(w,c)))))return null;
  if(g.walks.some(v=>block(ws,v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}).length))return null;
  const temp={...g,walls:[...g.walls,...ws.map(w=>({...w,owner:i}))]};if(g.players.some((p,j)=>!g.rank.includes(j)&&!route(temp,j).length))return null;return ws;}
+function slideDoor(g,w,x,y,dir){
+ if(w.concrete||w.frozen||g.players[w.owner]?.cards.includes('concrete'))return null;
+ const len=w.len||2,index=w.o==='H'?x-w.x:y-w.y;if(index<0||index>=len)return null;
+ const segment={...w,x:w.x+(w.o==='H'?index:0),y:w.y+(w.o==='V'?index:0),len:1},step=dir===0?-1:1;
+ const moved={...segment,x:segment.x+(w.o==='H'?step:0),y:segment.y+(w.o==='V'?step:0)};
+ if(!inside(moved.x,moved.y)||moved.x>7||moved.y>7)return null;
+ const remaining=Array.from({length:len},(_,k)=>({...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1})).filter((_,k)=>k!==index);
+ const walls=[...g.walls.filter(v=>v!==w),...remaining,moved];
+ for(let a=0;a<walls.length;a++)for(let b=a+1;b<walls.length;b++)if(conflict(walls[a],walls[b]))return null;
+ const crossesGreen=g.greens.some(v=>greenCells(v).some(c=>touches(moved,c)));
+ const crossesWalk=g.walks.some(v=>block([moved],v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}).length);
+ if(crossesGreen||crossesWalk)return null;
+ const next={...g,walls};return g.players.every((p,j)=>g.rank.includes(j)||route(next,j).length)?walls:null;
+}
+function doorOptions(g,i){
+ if(!available(g.players[i],'door'))return [];
+ const p=g.players[i],out=[];
+ for(const [dx,dy] of cardinal){const next={x:p.x+dx,y:p.y+dy};if(!inside(next.x,next.y))continue;
+  for(const w of block(g.walls,p,next)){const x=w.o==='H'?next.x:w.x,y=w.o==='V'?next.y:w.y;
+   for(let dir=0;dir<2;dir++)if(slideDoor(g,w,x,y,dir))out.push({x,y,o:w.o,dir});}}
+ return out;
+}
 function pressure(g,i){const p=g.players[i];return g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&has(v,'pressure')&&Math.abs(v.x-p.x)<=1&&Math.abs(v.y-p.y)<=1);}
 function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.players.findIndex((v,j)=>j!==i&&!g.rank.includes(j)&&eq(v,b));
  const charged=has(p,'accel')&&p.accelReady&&!p.armed.includes('speed'),speed=(p.armed.includes('speed')&&available(p,'speed'))||charged,jump=p.armed.includes('jump')&&available(p,'jump'),diag=has(p,'diagonal');
@@ -83,6 +107,7 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
   const c={x:b.x+dx,y:b.y+dy};if(pass(b,c)){const extra={x:c.x+dx,y:c.y+dy};if(has(p,'path')&&pass(c,extra)&&enemy(extra)<0)add(extra,'combo',{skills:['path']});else add(c,'move');continue;}
   for(const [sx,sy] of [[-dy,dx],[dy,-dx]]){const d={x:b.x+sx,y:b.y+sy};if(pass(b,d))add(d,'move');}
  }
+ if(has(p,'finishline')&&!diag){const d=({bottom:[0,1],top:[0,-1],left:[-1,0],right:[1,0]})[g.goals[i]],left=g.goals[i]==='bottom'?8-p.y:g.goals[i]==='top'?p.y:g.goals[i]==='left'?p.x:8-p.x,a={x:p.x+d[0],y:p.y+d[1]},b={x:p.x+2*d[0],y:p.y+2*d[1]};if(left===2&&pass(p,a)&&pass(a,b)&&enemy(a)<0&&enemy(b)<0)add(b,'combo',{skills:['finishline']});}
  for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},w=block(g.walls,p,b);
   if(inside(b.x,b.y)&&enemy(b)<0&&w.length&&w.every(v=>!v.concrete&&!g.players[v.owner]?.cards.includes('concrete'))&&(w.every(v=>v.frozen)||(has(p,'architect')&&p.architectReady)))out.push({...b,type:'hammer'});}
  if(speed||jump){for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};const j=enemy(b);if(j>=0&&has(g.players[j],'security'))continue;
@@ -257,7 +282,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  if(a.type==='double'){if(!available(p,'double'))throw Error('증강을 사용할 수 없습니다.');spend(p,'double');p.doubleLeft=2;g.log.push(p.name+' 1타2피');return;}
  if(a.type==='coin'){if(!available(p,'coin')||p.coinLeft)throw Error('동전던지기를 사용할 수 없습니다.');const flips=[];for(let k=0;k<16;k++){const head=Math.random()<.5;flips.push(head?1:0);if(!head)break;}p.coinLeft=flips.filter(Boolean).length;p.coinFlips=flips;p.coinArmed=[...p.armed];p.armed=[];spend(p,'coin');g.log.push(p.name+' 동전 · '+(p.coinLeft?p.coinLeft+'회 이동':'뒷면 · 이동 없음'));if(!p.coinLeft){p.armed=p.coinArmed;delete p.coinArmed;}else return;}
  else if(a.type==='nightmare'||a.type==='hack'){if((a.type==='nightmare'&&g.local&&!g.training)||!available(p,a.type)||!Number.isInteger(a.target)||a.target<0||a.target>=g.n||a.target===i)throw Error('상대를 선택하세요.');
-  afflict(g,a.target,i,a.type);spend(p,a.type);g.log.push(p.name+' '+(a.type==='hack'?'해킹':'악몽'));
+  afflict(g,a.target,i,a.type);spend(p,a.type);g.log.push(p.name+' '+(a.type==='hack'?'해킹':'암막'));
  }else if(a.type==='freeze'){const [dx,dy]=cardinal[a.dir]||[];if(!available(p,'freeze')||dx===undefined||!Number.isInteger(a.x)||!Number.isInteger(a.y))throw Error('동결 방향을 확인하세요.');
   const cells=[-1,0,1].map(k=>({x:a.x-dy*k,y:a.y+dx*k}));
   if(!cells.every(c=>inside(c.x,c.y)&&Math.abs(c.x-p.x)<=2&&Math.abs(c.y-p.y)<=2&&!eq(c,p)))throw Error('동결 범위를 확인하세요.');
@@ -268,8 +293,10 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   const frozenBreak=walls.every(w=>w.frozen),useArchitect=has(p,'architect')&&p.architectReady&&!frozenBreak,ids=new Set(walls.map(w=>w.wallId).filter(v=>v!=null));
  if(useArchitect)p.architectReady=false;
   cutWalls(g,w=>(useArchitect&&ids.has(w.wallId))||block([w],p,b).length>0);if(frozenBreak)g.log.push(p.name+' 얼음 벽 파괴');else{p.movedThisTurn=true;p.x=b.x;p.y=b.y;land(g,i);freezeNearby(g,i);if(goal(p,i,g))finish(g,i);}if(p.coinLeft&&!g.finishedAt){p.coinLeft--;if(p.coinLeft&&!p.skip)return;p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;}
- }else if(a.type==='storm'){if(!available(p,'storm')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>6||a.y>6)throw Error('태풍 범위를 확인하세요.');
-  stormBoard(g,a.x,a.y);spend(p,'storm');g.log.push(p.name+' 태풍');
+ }else if(a.type==='storm'){if(!available(p,'storm')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<1||a.y<1||a.x>7||a.y>7)throw Error('태풍 범위를 확인하세요.');
+  stormBoard(g,a.x-1,a.y-1);spend(p,'storm');g.log.push(p.name+' 태풍');
+ }else if(a.type==='door'){if(!available(p,'door')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||!['H','V'].includes(a.o)||![0,1].includes(a.dir))throw Error('도어 방향을 확인하세요.');
+  const adjacent=a.o==='H'?p.x===a.x&&(p.y===a.y||p.y===a.y+1):p.y===a.y&&(p.x===a.x||p.x===a.x+1),w=adjacent&&g.walls.find(v=>v.o===a.o&&a.x>=v.x&&a.x<v.x+(v.o==='H'?(v.len||2):1)&&a.y>=v.y&&a.y<v.y+(v.o==='V'?(v.len||2):1)),moved=w&&slideDoor(g,w,a.x,a.y,a.dir);if(!moved)throw Error('그 방향으로 벽을 옮길 수 없습니다.');g.walls=moved;spend(p,'door');g.log.push(p.name+' 도어 열기');
  }else if(a.type==='green'||a.type==='cloud'){
   if(!available(p,a.type)||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||(a.type==='cloud'?(a.x<1||a.y<1||a.x>7||a.y>7):(!Number.isInteger(a.dir)||a.dir<0||a.dir>3||!greenCells(a).every(c=>inside(c.x,c.y)))))throw Error('설치 범위를 확인하세요.');
   if(a.type==='green')g.greens.push({x:a.x,y:a.y,dir:a.dir,owner:i});
@@ -316,11 +343,11 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
    if(p.doubleLeft&&!g.finishedAt){p.doubleLeft--;if(p.doubleLeft&&!p.skip&&!p.recoil)return;p.doubleLeft=0;}}
  }
  g.log=g.log.slice(-12);if(!g.finishedAt)next(g);}
-export function view(g,seat,local,includeWalls=false){if(!g)return null;const pending=g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn];
- const players=g.players.map((v,j)=>{const visible=(local&&!g.training)||j===i||!has(v,'stealth')||g.finishedAt;const near=Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
+export function view(g,seat,local,includeWalls=false){if(!g)return null;const pending=g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn],nightmare=(!local||g.training)&&p.nightmareUntil>g.ply;
+ const players=g.players.map((v,j)=>{const visible=!nightmare&&((local&&!g.training)||!has(v,'stealth'))||j===i||g.finishedAt,near=!nightmare&&Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
  const can=(local||seat===g.turn)&&pending<0&&!g.finishedAt;const opt=can&&!turn.skip&&!turn.recoil&&!turn.paralyzed?options(g,g.turn):{list:[],blocked:[]};
  const special=can?turn.armed.find(v=>['cwall','plus','split'].includes(v)&&available(turn,v))||null:null;
- const walls=[];if(includeWalls&&can&&!turn.recoil&&!turn.doubleLeft&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
+ const walls=[];if(includeWalls&&!nightmare&&can&&!turn.recoil&&!turn.doubleLeft&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
   const parts=legal(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
  const walkOptions=[];if(can&&available(turn,'walk'))for(let y=0;y<9;y++)for(let x=0;x<9;x++)for(let dir=0;dir<4;dir++)if(walkValid(g,x,y,dir))walkOptions.push({x,y,dir});
- return {...g,players,nightmare:(!local||g.training)&&p.nightmareUntil>g.ply,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],shatterOptions:can&&available(turn,'shatter')?strips(g,g.turn).filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions};}
+ const doorOpts=can&&!nightmare?doorOptions(g,g.turn):[],hiddenBoard=nightmare;return {...g,players,...(hiddenBoard?{walls:[],traps:[],walks:[],bombs:[],greens:[],clouds:[],fires:[]}:{}),nightmare,options:opt.list,blocked:hiddenBoard?[]:opt.blocked,wallOptions:hiddenBoard?[]:walls,special,doorOptions:doorOpts,pressure:hiddenBoard?false:pressure(g,g.turn),path:can&&has(turn,'path')&&!hiddenBoard?route(g,g.turn):[],shatterOptions:can&&!hiddenBoard&&available(turn,'shatter')?strips(g,g.turn).filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions:hiddenBoard?[]:walkOptions};}

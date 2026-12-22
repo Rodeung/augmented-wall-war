@@ -9,10 +9,10 @@ const assets=new Map(await Promise.all(['index.html','app.js','style.css','polis
 const id=()=>randomBytes(18).toString('hex');
 const name=(v,fallback)=>String(v||'').trim().slice(0,16)||fallback;
 const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead(s,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(v));};
- try{const u=new URL(req.url,'http://localhost');if(req.method==='GET'&&['/','/app.js','/style.css','/polish.css','/logo.svg'].includes(u.pathname)){const f=u.pathname==='/'?'index.html':u.pathname.slice(1);res.writeHead(200,{'Content-Type':(f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.svg')?'image/svg+xml':'text/css')+'; charset=utf-8','Cache-Control':'no-cache'});res.end(assets.get(f));return;}
+ try{const u=new URL(req.url,'http://localhost');if(req.method==='GET'&&['/','/app.js','/style.css','/polish.css','/logo.svg'].includes(u.pathname)){const f=u.pathname==='/'?'index.html':u.pathname.slice(1);res.writeHead(200,{'Content-Type':(f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':f.endsWith('.svg')?'image/svg+xml':'text/css')+'; charset=utf-8','Cache-Control':f==='index.html'?'no-cache':'public, max-age=300'});res.end(assets.get(f));return;}
  let a=Object.fromEntries(u.searchParams);if(req.method==='POST'){let s='';for await(const c of req){s+=c;if(s.length>4096)throw Error('요청이 너무 큽니다.');}a=JSON.parse(s||'{}');}
  const output=(r,i,walls=false)=>{const effect=r.effect,hidden=effect&&!effect.coinFlips&&r.game&&!r.local&&effect.by!==i&&r.game.players[effect.by]?.cards.includes('stealth')&&!r.game.players[effect.by]?.hacked;
- return {code:r.code,n:r.n,local:r.local,seat:i,count:r.tokens.length,version:r.version||0,effect:hidden?null:effect,cards,ready:r.ready,rematch:r.votes,deadline:r.deadline||null,game:view(r.game,i,r.local,walls)};};
+ return {code:r.code,n:r.n,local:r.local,seat:i,count:r.tokens.length,version:r.version||0,effect:hidden?null:effect,ready:r.ready,rematch:r.votes,deadline:r.deadline||null,game:view(r.game,i,r.local,walls)};};
  if(u.pathname==='/api/catalog'&&req.method==='GET'){send(200,{cards});return;}
  if(u.pathname==='/api/create'&&req.method==='POST'){const n=a.training?2:a.n===4?4:2,local=a.local===true||a.training===true||a.ai===true;let code;if(rooms.size>=9000)throw Error('방이 가득 찼습니다.');do{code=String(1000+Math.floor(Math.random()*9000));}while(rooms.has(code));const token=id(),names=Array.from({length:n},(_,i)=>name(a.names?.[i],`P${i+1}`));
  const r={code,n,local,timer:!local&&[60,120].includes(a.timer)?a.timer:0,tokens:[token],names:local?names:[name(a.name,'P1')],game:a.training?createTraining(Array.isArray(a.trainingCards)?a.trainingCards:[]):a.ai?createAI(n,names,a.difficulty):local?create(n,names,true):null,ready:[],votes:[],updated:Date.now()};
@@ -21,6 +21,12 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(u.pathname==='/api/join'&&req.method==='POST'){const old=r.tokens.indexOf(a.token);if(old>=0&&!r.local){send(200,{token:a.token,...output(r,old)});return;}
  if(r.local||r.tokens.length>=r.n)throw Error('입장할 수 없습니다.');const token=id();r.tokens.push(token);r.names.push(name(a.name,`P${r.tokens.length}`));r.version=(r.version||0)+1;send(200,{token,...output(r,r.tokens.length-1)});return;}
  const seat=r.tokens.indexOf(a.token);if(seat<0)throw Error('방에 다시 입장하세요.');
+ if(u.pathname==='/api/leave'&&req.method==='POST'){
+  if(r.local){rooms.delete(r.code);send(200,{ok:true});return;}
+  if(!r.game){r.tokens.splice(seat,1);r.names.splice(seat,1);r.ready=r.ready.filter(v=>v!==seat).map(v=>v>seat?v-1:v);if(!r.tokens.length)rooms.delete(r.code);else r.version=(r.version||0)+1;send(200,{ok:true});return;}
+  if(!r.game.finishedAt){r.game.rank=[...r.game.players.map((_,j)=>j).filter(j=>j!==seat),seat];r.game.finishedAt=Date.now();r.effect={ids:['leave'],by:seat};r.votes=[];r.version=(r.version||0)+1;}
+  send(200,{ok:true});return;
+ }
  if(u.pathname==='/api/state'&&req.method==='GET'){if(a.since!==undefined&&Number(a.since)===(r.version||0)){send(200,{unchanged:true});return;}send(200,output(r,seat,a.walls==='1'));return;}
  if(u.pathname==='/api/ready'&&req.method==='POST'&&!r.local&&!r.game){if(r.tokens.length!==r.n)throw Error('인원이 모일 때까지 기다리세요.');if(!r.ready.includes(seat))r.ready.push(seat);if(r.ready.length===r.n)r.game=create(r.n,r.names);r.version=(r.version||0)+1;send(200,output(r,seat));return;}
  if(u.pathname==='/api/rematch'&&req.method==='POST'&&r.game?.finishedAt){if(!r.votes.includes(seat))r.votes.push(seat);
