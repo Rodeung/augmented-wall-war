@@ -10,10 +10,10 @@ export const cards=[
  ['stealth','은신','패시브 · 온라인','상대에게 내 말이 보이지 않습니다. 상대의 5×5 범위 안에서는 흐릿하게 보입니다.'],
  ['push','밀치기','액티브 1회','인접한 상대를 밀어내는 방향으로 한 칸 이동시킵니다.'],
  ['jump','점프','액티브 1회','벽을 넘어 한 칸 이동합니다. 다음 차례는 반동으로 건너뜁니다.'],
- ['split','갈라치기','액티브 2회','벽을 설치할 때 한 칸 길이로 설치합니다.'],
+ ['split','갈라치기','액티브 1회','다음 벽의 길이를 일반 벽의 절반으로 줄입니다.'],
  ['shatter','분쇄','액티브 1회','내 주변 3×3 안에서 1×3 구역을 골라 벽의 해당 부분을 부숩니다.'],
  ['wave','해일','액티브 1회','마우스로 행이나 열을 고릅니다. Q/E로 방향을 바꾸며, 해일은 지나간 벽 일부를 부수고 상대의 다음 이동을 막습니다.'],
- ['sidekick','드리프트','액티브 1회','옆으로 한 칸, 앞으로 두 칸, 옆으로 한 칸 이동합니다. 왼쪽과 오른쪽 중 고를 수 있고 네 구간이 모두 열려 있어야 합니다.'],
+ ['sidekick','드리프트','액티브 1회','왼쪽 또는 오른쪽으로 한 칸 미끄러집니다. 벽과 말은 통과할 수 없습니다.'],
  ['retreat','후퇴','패시브','목표 반대 방향으로 벽과 말을 만나기 전까지 원하는 만큼 이동합니다.'],
  ['double','1타2피','액티브 1회','이번 차례에 말을 두 번 이동할 수 있습니다.'],
  ['nightmare','악몽','액티브 1회 · 온라인','선택한 상대의 다음 차례가 끝날 때까지 상대 화면의 보드를 어두운 남색으로 가립니다. 말은 보입니다.'],
@@ -25,14 +25,17 @@ export const cards=[
  ['reflect','반사','패시브 1회','처음 받는 증강 공격의 효과를 공격자에게 돌려보냅니다.'],
  ['hack','해킹','액티브 1회','선택한 상대의 다음 차례가 끝날 때까지 그 상대의 증강 사용과 패시브 효과를 막습니다.'],
  ['engine','엔진','패시브','벽 3개를 소모해 빈 길로 한 칸 더 이동합니다. 상대는 뛰어넘을 수 없습니다.'],
- ['fund','기본금','패시브','획득 즉시 보유 벽을 5개 추가합니다.']
+ ['fund','기본금','패시브','획득 즉시 보유 벽을 5개 추가합니다.'],
+ ['green','그린벨트','액티브 1회','선택한 2×2 구역에 새 벽을 설치할 수 없게 합니다. 기존 벽은 남습니다.'],
+ ['cloud','먹구름','액티브 1회','선택한 3×3 구역에 한 바퀴마다 두 곳씩 번개가 칩니다. 네 번 내리며 맞은 상대는 다음 차례 행동할 수 없습니다.'],
+ ['concrete','철근 콘크리트','패시브','내가 설치한 벽은 파괴되거나 이동하지 않습니다. 보드 반전에는 함께 뒤집힙니다.']
 ];
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
-const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack']);
+const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud']);
 const has=(p,id)=>!p.hacked&&p.cards.includes(id);
-const limit=id=>id==='split'?2:active.has(id)||id==='reflect'?1:Infinity;
+const limit=id=>active.has(id)||id==='reflect'?1:Infinity;
 const available=(p,id)=>has(p,id)&&!(p.silenced&&active.has(id))&&(p.spent[id]||0)<limit(id);
 const spend=(p,id)=>{p.spent[id]=(p.spent[id]||0)+1;};
 const goal=(p,i,g)=>({bottom:p.y===8,top:p.y===0,left:p.x===0,right:p.x===8})[g.goals[i]];
@@ -47,6 +50,7 @@ function shape(x,y,o,type,rot){if(!type)return [{x,y,o}];if(type==='split')retur
  return seg.map(pair=>{const pts=pair.map(([a,b])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a];return [a+x+1,b+y+1];});const [[a,b],[c,d]]=pts;return {...(b===d?{x:Math.min(a,c),y:b-1,o:'H'}:{x:a-1,y:Math.min(b,d),o:'V'}),...(type==='cwall'?{len:1}:{})};});}
 function legal(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>7||y<0||y>7||!['H','V'].includes(o))return null;
  const ws=shape(x,y,o,type,rot);if(ws.some(w=>w.x<0||w.x>7||w.y<0||w.y>7||g.walls.some(v=>conflict(w,v))))return null;
+ if(ws.some(w=>g.greens.some(v=>box(v.x,v.y).some(c=>touches(w,c)))))return null;
  if(g.walks.some(v=>block(ws,v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}).length))return null;
  const temp={...g,walls:[...g.walls,...ws.map(w=>({...w,owner:i}))]};if(g.players.some((p,j)=>!g.rank.includes(j)&&!route(temp,j).length))return null;return ws;}
 function pressure(g,i){const p=g.players[i];return g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&has(v,'pressure')&&Math.abs(v.x-p.x)<=1&&Math.abs(v.y-p.y)<=1);}
@@ -67,30 +71,69 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
   if(speed){const e={x:p.x+2*dx,y:p.y+2*dy},m={x:p.x+dx,y:p.y+dy};const diagonalStep=(a,c)=>{const b={x:c.x,y:a.y},d={x:a.x,y:c.y};return (open(a,b)&&open(b,c)&&enemy(b)<0)||(open(a,d)&&open(d,c)&&enemy(d)<0);};
    if(inside(e.x,e.y)&&enemy(e)<0&&diagonalStep(p,m)&&diagonalStep(m,e))add(e,'combo',{skills:['speed','diagonal',...(jump?['jump']:[])]});}}
  if(p.armed.includes('sidekick')&&available(p,'sidekick')){const [fx,fy]=({bottom:[0,1],top:[0,-1],left:[-1,0],right:[1,0]})[g.goals[i]];
-  for(const side of [-1,1]){const sx=-fy*side,sy=fx*side;let a=p,ok=true;const trail=[];for(const [dx,dy] of [[sx,sy],[fx,fy],[fx,fy],[-sx,-sy]]){
-   const b={x:a.x+dx,y:a.y+dy};if(!pass(a,b)||enemy(b)>=0){ok=false;break;}a=b;trail.push(b);
-  }if(ok)add(a,'combo',{skills:['sidekick'],trail});}}
+  for(const side of [-1,1]){const b={x:p.x-fy*side,y:p.y+fx*side};if(pass(p,b)&&enemy(b)<0)add(b,'combo',{skills:['sidekick'],trail:[b]});}}
  if(has(p,'retreat')&&!speed&&!jump){const [dx,dy]=({bottom:[0,-1],top:[0,1],left:[1,0],right:[-1,0]})[g.goals[i]];let a=p;
   while(true){const b={x:a.x+dx,y:a.y+dy};if(!pass(a,b)||enemy(b)>=0)break;add(b,'combo',{skills:['retreat']});a=b;}}
- if(has(p,'engine')&&p.stock>=3&&!speed&&!jump)for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:p.x+2*dx,y:p.y+2*dy};
-  if(pass(p,b)&&pass(b,c)&&enemy(b)<0&&enemy(c)<0&&!out.some(v=>eq(v,c)))add(c,'combo',{skills:['engine']});}
+ if(has(p,'engine')&&p.stock>=3){
+  const directions=diag?[[-1,-1],[-1,1],[1,-1],[1,1]]:dirs;
+  for(const [dx,dy] of directions){let a=p,ok=true;
+   for(let k=0;k<(speed?3:2);k++){const b={x:a.x+dx,y:a.y+dy};
+    if(!inside(b.x,b.y)||enemy(b)>=0){ok=false;break;}
+    if(dx&&dy){const h={x:b.x,y:a.y},v={x:a.x,y:b.y};
+     if(!((pass(a,h)&&pass(h,b)&&enemy(h)<0)||(pass(a,v)&&pass(v,b)&&enemy(v)<0))){ok=false;break;}}
+    else if(!pass(a,b)){ok=false;break;}
+    a=b;
+   }
+   if(ok)add(a,'combo',{skills:['engine',...(speed?['speed']:[]),...(diag?['diagonal']:[])]});
+  }
+ }
  if(available(p,'push'))for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy};if(enemy(b)>=0&&inside(c.x,c.y)&&enemy(c)<0&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length)out.push({...b,type:'push'});}
  const normal=out.filter(v=>v.type==='move'&&!v.phaseUse);return {list:out.filter(v=>(!v.phaseUse||!normal.some(m=>eq(m,v)))&&(!(speed||jump)||v.type!=='move')&&(!diag||v.type==='push'||(v.x!==p.x&&v.y!==p.y))),blocked};}
 function offer(p,exclude=[],local=false){const pool=cards.map(c=>c[0]).filter(c=>!p.cards.includes(c)&&!exclude.includes(c)&&(!local||!['stealth','nightmare'].includes(c)));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);}
-export function create(n,names=[],local=false){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]];
- const g={n,local,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:0,ply:0,walls:[],traps:[],walks:[],bombs:[],explosionSeq:0,lastExplosion:null,rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],skip:false,recoil:false,doubleLeft:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
-export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;
- const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)&&!['stealth','nightmare'].includes(id)).slice(0,6);
+export function create(n,names=[],local=false){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]],order=Array.from({length:n},(_,i)=>i);
+ if(local)for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+ const g={n,local,order,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:order[0],ply:0,walls:[],traps:[],walks:[],bombs:[],greens:[],clouds:[],strikeSeq:0,lastStrike:null,explosionSeq:0,lastExplosion:null,rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],skip:false,paralyzed:false,recoil:false,doubleLeft:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
+export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;g.order=[0,1];g.turn=0;
+ const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)).slice(0,6);
  if(p.cards.includes('fund'))p.stock+=5;
  if(p.cards.includes('thief')){g.players[1].stock--;p.stock++;}
+ g.trainingManual=p.cards.some(id=>['stealth','nightmare'].includes(id));
  for(const v of g.players){v.choosing=false;v.offer=[];}return g;}
-export function advanceTraining(g){if(g.training&&!g.finishedAt&&g.turn===1)next(g);}
-export function expireTurn(g){if(!g.finishedAt&&!g.players.some(p=>p.choosing)){const p=g.players[g.turn];p.skip=false;p.recoil=false;p.doubleLeft=0;g.log.push(p.name+' 시간 종료');next(g);}}
+export function advanceTraining(g){if(g.training&&!g.trainingManual&&!g.finishedAt&&g.turn===1)next(g);}
+export function createAI(n,names){const g=create(n,names,true);g.ai=true;chooseAI(g);return g;}
+function chooseAI(g){for(let i=1;i<g.n;i++){const p=g.players[i];if(!p.choosing)continue;
+ const preferred=p.offer.filter(id=>['security','path','pressure','retreat','engine','fund','thief','concrete','reflect'].includes(id));
+ const pool=preferred.length?preferred:p.offer;if(pool.length)act(g,i,{type:'card',id:pool[Math.floor(Math.random()*pool.length)]});}}
+export function advanceAI(g){if(!g.ai)return;for(let step=0;step<100&&!g.finishedAt;step++){chooseAI(g);
+ if(g.players.some(p=>p.choosing)||g.turn===0)return;
+ const i=g.turn,p=g.players[i];if(p.skip||p.recoil||p.paralyzed){act(g,i,{type:'skip'});continue;}
+ if(available(p,'speed')&&!p.armed.includes('speed')&&Math.random()<.45)act(g,i,{type:'arm',id:'speed'});
+ let moves=options(g,i).list.filter(m=>m.type!=='push');
+ if(!moves.length&&p.armed.includes('speed')){act(g,i,{type:'arm',id:'speed'});moves=options(g,i).list.filter(m=>m.type!=='push');}
+ if(p.stock&&!pressure(g,i)&&Math.random()<.22){const rival=route(g,0),own=route(g,i).length,candidates=[];
+  for(const c of rival.slice(0,3))for(const o of ['H','V'])for(const dx of [-1,0])for(const dy of [-1,0]){
+   const x=c.x+dx,y=c.y+dy,ws=legal(g,i,x,y,o,0,null);if(!ws)continue;
+   const trial={...g,walls:[...g.walls,...ws.map(w=>({...w,owner:i}))]};
+   const gain=(route(trial,0).length-rival.length)-(route(trial,i).length-own);
+   if(gain>0)candidates.push({x,y,o,gain});}
+  if(candidates.length){candidates.sort((a,b)=>b.gain-a.gain);act(g,i,{type:'wall',...candidates[0]});continue;}}
+ if(!moves.length){expireTurn(g);continue;}
+ const ranked=moves.map(m=>{const players=g.players.map((v,j)=>j===i?{...v,x:m.x,y:m.y}:v);return {m,score:route({...g,players},i).length+((m.skills||[]).includes('engine')?.5:0)+Math.random()*.4};}).sort((a,b)=>a.score-b.score);
+ act(g,i,ranked[0].m);
+ }}
+export function expireTurn(g){if(!g.finishedAt&&!g.players.some(p=>p.choosing)){const p=g.players[g.turn];p.skip=false;p.paralyzed=false;p.recoil=false;p.doubleLeft=0;g.log.push(p.name+' 시간 종료');next(g);}}
 function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
-function next(g){g.ply++;g.turn=(g.turn+1)%g.n;for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
- for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=box(b.x,b.y);g.players.forEach((p,j)=>{if(j!==b.owner&&cells.some(c=>eq(c,p)))afflict(g,j,b.owner,'silence',true);});g.lastExplosion={x:b.x,y:b.y,seq:++g.explosionSeq};g.log.push('폭탄 범위 효과 발생');}
+function next(g){g.ply++;const order=g.order||Array.from({length:g.n},(_,i)=>i);g.turn=order[(order.indexOf(g.turn)+1)%g.n];for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
+ for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=box(b.x,b.y);
+  cutWalls(g,w=>cells.some(c=>touches(w,c)));
+  g.players.forEach((p,j)=>{if(j!==b.owner&&cells.some(c=>eq(c,p)))afflict(g,j,b.owner,'silence',true);});g.lastExplosion={x:b.x,y:b.y,seq:++g.explosionSeq};g.log.push('폭탄 범위 효과 발생');}
  g.bombs=g.bombs.filter(b=>b.explodeAt>g.ply);
- if(g.turn===0){g.round++;if(!g.training&&[8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer,g.local);}}}
+ for(const c of g.clouds.filter(c=>c.strikeAt<=g.ply)){const cells=[];for(let y=c.y;y<c.y+3;y++)for(let x=c.x;x<c.x+3;x++)cells.push({x,y});
+  for(let k=cells.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[cells[k],cells[j]]=[cells[j],cells[k]];}
+  const hits=cells.slice(0,2);for(let j=0;j<g.n;j++)if(j!==c.owner&&hits.some(v=>eq(v,g.players[j]))){afflict(g,j,c.owner,'paralyze',true);}
+  g.lastStrike={cells:hits,seq:++g.strikeSeq};c.left--;c.strikeAt+=g.n;}
+ g.clouds=g.clouds.filter(c=>c.left>0);
+ if(g.turn===order[0]){g.round++;if(!g.training&&[8,16].includes(g.round))for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer,g.local);}}}
 function land(g,i){const p=g.players[i],t=g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){const owner=g.traps[t].owner;afflict(g,i,owner,'skip');g.traps.splice(t,1);}
  const w=g.walks.findIndex(v=>eq(v,p));if(w>=0){const v=g.walks[w],d=cardinal[v.dir],dest={x:v.x+d[0],y:v.y+d[1]};
   if(!block(g.walls,p,dest).length&&!g.players.some((q,j)=>j!==i&&eq(q,dest))){Object.assign(p,dest);g.walks.splice(w,1);}}}
@@ -98,8 +141,9 @@ const cardinal=[[1,0],[0,1],[-1,0],[0,-1]];
 function box(x,y){return [{x,y},{x:x+1,y},{x,y:y+1},{x:x+1,y:y+1}];}
 function afflict(g,i,source,kind,atStart=false){const p=g.players[i];if(i!==source&&has(p,'reflect')&&!(p.spent.reflect||0)){
  spend(p,'reflect');g.log.push(p.name+' 반사');i=source;
- }const v=g.players[i],until=g.ply+(((i-g.turn+g.n)%g.n)||(atStart?0:g.n))+1;
+ }const order=g.order||Array.from({length:g.n},(_,j)=>j),v=g.players[i],until=g.ply+(((order.indexOf(i)-order.indexOf(g.turn)+g.n)%g.n)||(atStart?0:g.n))+1;
  if(kind==='skip')v.skip=true;
+ if(kind==='paralyze')v.paralyzed=true;
  if(kind==='nightmare'){v.nightmareUntil=until;}
  if(kind==='silence'){v.silencedUntil=until;v.silenced=true;}
  if(kind==='hack'){v.hackedUntil=until;v.hacked=true;}
@@ -113,12 +157,14 @@ function waveLine(x,y,dir){const [dx,dy]=cardinal[dir],cells=[];for(let k=0;k<9;
 function walkValid(g,x,y,dir){if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(dir)||!cardinal[dir]||!inside(x,y))return false;
  const [dx,dy]=cardinal[dir],b={x:x+dx,y:y+dy};return inside(b.x,b.y)&&!block(g.walls,{x,y},b).length&&
  !g.walks.some(v=>[v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}].some(c=>eq(c,{x,y})||eq(c,b)));}
-function cutWalls(g,test){let removed=0;g.walls=g.walls.flatMap(w=>{const kept=[];let cut=false;for(let k=0;k<(w.len||2);k++){
+function cutWalls(g,test){let removed=0;g.walls=g.walls.flatMap(w=>{if(g.players[w.owner]?.cards.includes('concrete'))return [w];const kept=[];let cut=false;for(let k=0;k<(w.len||2);k++){
  const part={...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1};if(test(part)){removed++;cut=true;}else kept.push(part);
  }return cut?kept:[w];});return removed;}
 function reverseBoard(g,axis){const horizontal=axis==='x';for(const p of [...g.players,...g.traps]){if(horizontal)p.x=8-p.x;else p.y=8-p.y;}
  for(const v of g.walks){if(horizontal){v.x=8-v.x;v.dir=([2,1,0,3])[v.dir];}else{v.y=8-v.y;v.dir=([0,3,2,1])[v.dir];}}
  for(const b of g.bombs){if(horizontal)b.x=7-b.x;else b.y=7-b.y;}
+ for(const b of g.greens){if(horizontal)b.x=7-b.x;else b.y=7-b.y;}
+ for(const b of g.clouds){if(horizontal)b.x=6-b.x;else b.y=6-b.y;}
  for(const w of g.walls){const len=w.len||2;if(horizontal)w.x=w.o==='H'?9-w.x-len:7-w.x;else w.y=w.o==='V'?9-w.y-len:7-w.y;}
  const flip=horizontal?{left:'right',right:'left'}:{top:'bottom',bottom:'top'};g.goals=g.goals.map(v=>flip[v]||v);}
 export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니다.');const p=g.players[i];if(!p)throw Error('플레이어가 없습니다.');
@@ -126,14 +172,20 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');p.cards.push(a.id);p.choosing=false;
   if(a.id==='fund')p.stock+=5;if(a.id==='thief')for(let j=0;j<g.n;j++)if(j!==i&&g.players[j].stock>0){g.players[j].stock--;p.stock++;}return;}
  if(g.players.some(v=>v.choosing))throw Error('다른 플레이어의 선택을 기다리세요.');if(i!==g.turn)throw Error('내 차례가 아닙니다.');
+ if(p.paralyzed){if(a.type!=='skip')throw Error('마비로 이번 차례에는 행동할 수 없습니다.');p.paralyzed=false;p.doubleLeft=0;next(g);return;}
  if(p.doubleLeft&&a.type==='skip'){p.doubleLeft=0;next(g);return;}
  if(p.recoil||p.skip){if(a.type==='skip'||(p.skip&&!p.recoil&&a.type==='wall')){if(a.type==='skip'){p.recoil=false;p.skip=false;p.doubleLeft=0;next(g);return;}}else throw Error('이번 차례에는 이동할 수 없습니다.');}
  if(p.doubleLeft&& !['move','combo','arm','skip'].includes(a.type))throw Error('남은 이동을 먼저 사용하세요.');
  if(a.type==='arm'){if(!['speed','jump','cwall','plus','split','sidekick'].includes(a.id)||!available(p,a.id))throw Error('증강을 사용할 수 없습니다.');
   p.armed=p.armed.includes(a.id)?p.armed.filter(v=>v!==a.id):[...p.armed.filter(v=>!(['cwall','plus','split'].includes(v)&&['cwall','plus','split'].includes(a.id))),a.id];return;}
  if(a.type==='double'){if(!available(p,'double'))throw Error('증강을 사용할 수 없습니다.');spend(p,'double');p.doubleLeft=2;g.log.push(p.name+' 1타2피');return;}
- if(a.type==='nightmare'||a.type==='hack'){if((a.type==='nightmare'&&g.local)||!available(p,a.type)||!Number.isInteger(a.target)||a.target<0||a.target>=g.n||a.target===i)throw Error('상대를 선택하세요.');
+ if(a.type==='nightmare'||a.type==='hack'){if((a.type==='nightmare'&&g.local&&!g.training)||!available(p,a.type)||!Number.isInteger(a.target)||a.target<0||a.target>=g.n||a.target===i)throw Error('상대를 선택하세요.');
   afflict(g,a.target,i,a.type);spend(p,a.type);g.log.push(p.name+' '+(a.type==='hack'?'해킹':'악몽'));
+ }else if(a.type==='green'||a.type==='cloud'){const max=a.type==='green'?7:6;
+  if(!available(p,a.type)||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>max||a.y>max)throw Error('설치 범위를 확인하세요.');
+  if(a.type==='green')g.greens.push({x:a.x,y:a.y,owner:i});
+  else g.clouds.push({x:a.x,y:a.y,owner:i,left:4,strikeAt:g.ply+g.n});
+  spend(p,a.type);g.log.push(p.name+' '+(a.type==='green'?'그린벨트':'먹구름'));
  }else if(a.type==='walk'){if(!available(p,'walk')||!walkValid(g,a.x,a.y,a.dir))throw Error('무빙워크를 설치할 수 없습니다.');
   g.walks.push({x:a.x,y:a.y,dir:a.dir,owner:i});spend(p,'walk');g.log.push(p.name+' 무빙워크');
  }else if(a.type==='bomb'){if(!available(p,'bomb')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>7||a.y>7||!box(a.x,a.y).every(c=>Math.abs(c.x-p.x)<=2&&Math.abs(c.y-p.y)<=2))throw Error('폭탄 범위를 확인하세요.');
@@ -165,10 +217,10 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  }
  g.log=g.log.slice(-12);if(!g.finishedAt)next(g);}
 export function view(g,seat,local,includeWalls=false){if(!g)return null;const pending=g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn];
- const players=g.players.map((v,j)=>{const visible=local||j===i||!has(v,'stealth')||g.finishedAt;const near=Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
- const can=(local||seat===g.turn)&&pending<0&&!g.finishedAt;const opt=can&&!turn.skip&&!turn.recoil?options(g,g.turn):{list:[],blocked:[]};
+ const players=g.players.map((v,j)=>{const visible=(local&&!g.training)||j===i||!has(v,'stealth')||g.finishedAt;const near=Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
+ const can=(local||seat===g.turn)&&pending<0&&!g.finishedAt;const opt=can&&!turn.skip&&!turn.recoil&&!turn.paralyzed?options(g,g.turn):{list:[],blocked:[]};
  const special=can?turn.armed.find(v=>['cwall','plus','split'].includes(v)&&available(turn,v))||null:null;
  const walls=[];if(includeWalls&&can&&!turn.recoil&&!turn.doubleLeft&&!pressure(g,g.turn)&&turn.stock)for(let y=0;y<8;y++)for(let x=0;x<8;x++)for(let rot=0;rot<(special&&special!=='split'?4:1);rot++)for(const o of ['H','V']){
   const parts=legal(g,g.turn,x,y,o,rot,special);if(parts)walls.push({x,y,o,rot,special,...(special?{parts}:{})});}
  const walkOptions=[];if(can&&available(turn,'walk'))for(let y=0;y<9;y++)for(let x=0;x<9;x++)for(let dir=0;dir<4;dir++)if(walkValid(g,x,y,dir))walkOptions.push({x,y,dir});
- return {...g,players,nightmare:!local&&p.nightmareUntil>g.ply,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],shatterOptions:can&&available(turn,'shatter')?strips().filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions};}
+ return {...g,players,nightmare:(!local||g.training)&&p.nightmareUntil>g.ply,options:opt.list,blocked:opt.blocked,wallOptions:walls,special,pressure:pressure(g,g.turn),path:can&&has(turn,'path')?route(g,g.turn):[],shatterOptions:can&&available(turn,'shatter')?strips().filter(s=>g.walls.some(w=>s.cells.some(c=>touches(w,c)))):[],walkOptions};}

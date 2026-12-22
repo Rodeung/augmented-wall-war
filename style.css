@@ -44,3 +44,27 @@ body[data-theme=light] .stateBadge{color:#844509}
 @keyframes fundIn{0%{opacity:0;transform:translateX(-50%) scale(.65)}18%{opacity:1;transform:translateX(-50%) scale(1.13);box-shadow:0 0 32px #e9b64c}32%,75%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-15px)}}
 .victory .row{justify-content:center}
 @media(max-width:760px){.layout{gap:8px}.boardpanel{padding:5px}.matchbar{margin:6px 0 10px}.layout aside{padding:12px}.player{padding:8px}.trainingCards{grid-template-columns:repeat(2,minmax(0,1fr))}#ability{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#ability button{margin:0;min-height:44px}.player .miniCard .augmentTip{width:155px}.veil{padding:8px}.draftPanel{max-height:95dvh;overflow:auto}}
+.lobbyName{margin-top:20px!important}.lobbyName input,#localNames input{width:100%;min-width:0}
+#offlineMenu>label,#onlineMenu label{font-size:19px;font-weight:700}
+#offlineMenu .check{display:flex;align-items:center;gap:10px}
+#aiMode{min-height:20px;width:20px;accent-color:var(--accent)}
+#localNames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:12px 0}
+#localNames label{font-size:17px;font-weight:700;margin:6px 0}
+#localNames input{min-height:52px;border-radius:14px}
+#offlineMenu>button,#onlineMenu>button{margin-top:10px}
+.codeBoxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0;max-width:380px}
+.codeBoxes input{width:100%;min-width:0;min-height:68px;text-align:center;font-size:30px;font-weight:800;border-radius:14px}
+#createForm,#joinForm{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px}
+.layout>*{min-width:0}.playerHead strong,.miniLabel{overflow-wrap:anywhere}
+@media(max-width:760px){
+ main{padding:10px 8px 28px}.lobby{margin:16px auto;padding:14px}
+ header{gap:8px;margin-bottom:12px}header .row{gap:5px}header button{padding:6px 9px}
+ .layout aside{display:flex;flex-direction:column;gap:5px}
+ .layout aside>.eyebrow{order:2}.layout aside>#players{order:3}
+ .layout aside>.row,.layout aside>#rotate,.layout aside>#ability,.layout aside>#limits{order:1}
+ .layout aside>hr{order:4;margin:6px 0}.layout aside>#log{order:5}
+ .layout aside>.row button{flex:1}.layout aside>.row{flex-wrap:nowrap}
+ .player .miniCard .augmentTip{position:fixed;bottom:12px;left:12px;width:calc(100vw - 24px);z-index:45}
+ .matchbar{gap:6px}.matchbar h2{font-size:20px}.cardGrid{min-width:0}
+ .eventNotice{max-width:92vw;text-align:center}
+}
