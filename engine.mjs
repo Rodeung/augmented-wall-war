@@ -3,16 +3,16 @@ export const cards=[
  ['cwall','C 벽','액티브 1회',"가운데 기준 C 모양 벽을 설치합니다. 회전 가능."],
  ['plus','+벽','액티브 1회',"가운데 기준 + 모양 벽을 설치합니다. 회전 가능."],
  ['path','최단 경로','패시브',"승리까지 최단 경로를 표시합니다. 적을 넘은 뒤 길이 열리면 한 칸 더 갑니다."],
- ['pressure','압박','패시브',"내 말을 중심으로 한 3×3 범위(대각선 포함)에 들어온 적은 벽을 설치할 수 없습니다. 분홍 테두리가 금지 범위를 보여 줍니다. 범위 밖으로 나가면 다시 벽을 설치할 수 있습니다."],
+ ['pressure','압박','패시브','내 말 주변 3×3에 들어온 적은 벽을 설치할 수 없습니다.'],
  ['speed','신속','액티브 2회',"다음 이동에서 두 칸 갑니다."],
  ['diagonal','대각선','패시브',"대각선으로만 이동할 수 있습니다."],
  ['trap','덫','액티브 1회',"현재 칸에 덫을 놓습니다. 밟은 적은 다음 턴 이동 불가."],
  ['stealth','은신','패시브 · 온라인',"적에게 보이지 않습니다. 적의 5×5 안에서는 흐릿하게 보입니다."],
  ['push','밀치기','액티브 1회',"붙어 있는 적을 한 칸 밀어냅니다."],
  ['jump','점프','액티브 1회',"벽을 넘어 한 칸 갑니다. 다음 턴은 반동으로 쉽니다."],
- ['split','1/2','액티브 1회',"다음 벽을 한 칸 길이로 설치합니다."],
+ ['split','1/2','액티브 2회',"켜면 다음 두 번의 벽 설치가 각각 1×1 벽이 됩니다. 두 번 연속으로 설치하지 않아도 효과가 남습니다."],
  ['shatter','분쇄','액티브 1회',"주변 3×3에서 1×3을 골라 걸친 벽 부분을 부숩니다."],
- ['wave','해일','액티브 1회',"보드의 칸을 가리켜 시작 위치를 정합니다. 회전 버튼으로 화살표 방향을 바꾼 뒤 실행하면, 그 방향의 한 줄을 따라 보드 끝까지 파도가 지나갑니다. 지나간 선의 벽 조각을 부수고, 맞은 적은 다음 차례에 이동할 수 없지만 벽은 설치할 수 있습니다."],
+ ['wave','해일','액티브 1회',"선택한 줄을 따라 보드 끝까지 해일을 보냅니다. 회전으로 방향을 바꿉니다. 지나간 벽 조각을 부수고, 휩쓸린 말은 다음 차례에 이동할 수 없습니다."],
  ['sidekick','드리프트','액티브 1회',"열린 ㄷ 경로로 돌아갑니다. 회전 가능. 도착점의 적은 밀립니다."],
  ['retreat','후퇴','패시브',"목표 반대 방향으로 벽이나 말 앞까지 원하는 만큼 갑니다."],
  ['double','1타2피','액티브 1회',"이번 턴에 두 번 이동합니다."],
@@ -34,16 +34,18 @@ export const cards=[
  ['refund','반환','패시브','내 벽이 완전히 파괴될 때마다 벽 1개를 받습니다.'],
  ['illegal','불법 건축','액티브 1회','이번 턴에 벽을 두 번 설치합니다.'],
  ['architect','건축가','패시브','3턴 연속 벽을 설치하면 벽 하나를 부수고 이동할 수 있습니다.'],
- ['triple','트리플 악셀','패시브','이동 행동을 세 번 할 때마다 현재 위치 주변의 벽 한 조각을 얼립니다. 얼음 테두리가 생긴 벽은 그쪽으로 이동하면 얼음을 깨고 지나갑니다.'],
+ ['triple','트리플 악셀','패시브','세 번 이동할 때마다 내 말과 상하좌우로 맞닿은 벽 한 조각을 얼립니다. 얼음 벽은 그쪽으로 이동해 제자리에서 깨야 합니다. 얼음은 3턴 뒤 녹습니다.'],
  ['coin','동전던지기','액티브 1회','동전을 던집니다. 앞면이 나오면 한 칸 이동 기회를 얻고 다시 던집니다. 뒷면이면 멈춥니다. 첫 결과가 뒷면이면 이동하지 못합니다. 얻은 이동은 한 칸씩 선택합니다.'],
- ['reward','리워드 워크','패시브',"4칸 이동할 때마다 벽 1개를 받습니다."]
+ ['reward','리워드 워크','패시브',"4칸 이동할 때마다 벽 1개를 받습니다."],
+ ['storm','태풍','액티브 1회','선택한 3×3 구역의 말과 벽 등 배치물을 시계 방향으로 한 칸 회전시킵니다.'],
+ ['firewall','방화벽','패시브','처음 설치한 벽이 방화벽이 됩니다. 벽 양옆 칸에 불길을 남겨, 지나가는 적은 벽 1개를 잃습니다.']
 ];
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 const inside=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
 const eq=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
-const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud','illegal','coin']);
+const active=new Set(['cwall','plus','speed','trap','push','jump','split','shatter','wave','sidekick','double','nightmare','disrupt','reverse','walk','bomb','hack','green','cloud','illegal','coin','storm']);
 const has=(p,id)=>!p.hacked&&p.cards.includes(id);
-const limit=id=>id==='speed'?2:active.has(id)||id==='reflect'?1:Infinity;
+const limit=id=>id==='speed'||id==='split'?2:active.has(id)||id==='reflect'?1:Infinity;
 const available=(p,id)=>has(p,id)&&!(p.silenced&&active.has(id))&&(p.spent[id]||0)<limit(id);
 const spend=(p,id)=>{p.spent[id]=(p.spent[id]||0)+1;};
 const goal=(p,i,g)=>({bottom:p.y===8,top:p.y===0,left:p.x===0,right:p.x===8})[g.goals[i]];
@@ -133,12 +135,12 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
  }
  if(available(p,'push'))for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy};if(enemy(b)>=0&&inside(c.x,c.y)&&enemy(c)<0&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length)out.push({...b,type:'push'});}
  const normal=out.filter(v=>v.type==='move'&&!v.phaseUse);let list=out.filter(v=>(!v.phaseUse||!normal.some(m=>eq(m,v)))&&(!(speed||jump)||v.type!=='move'||charged)&&(!diag||v.type==='push'||(v.x!==p.x&&v.y!==p.y)));
- if(p.coinLeft)list=list.filter(v=>['move','hammer'].includes(v.type)||(v.type==='combo'&&Math.max(Math.abs(v.x-p.x),Math.abs(v.y-p.y))<=1));return {list,blocked};}
+ if(p.coinLeft)list=list.filter(v=>v.type==='move'||(v.type==='combo'&&Math.max(Math.abs(v.x-p.x),Math.abs(v.y-p.y))<=1));return {list,blocked};}
 function offer(p,exclude=[],local=false){const pool=cards.map(c=>c[0]).filter(c=>!p.cards.includes(c)&&!exclude.includes(c)&&(!local||!['stealth','nightmare'].includes(c)));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);}
 export function create(n,names=[],local=false){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]],order=Array.from({length:n},(_,i)=>i);
  for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
  const g={n,local,order,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:order[0],ply:0,walls:[],traps:[],walks:[],bombs:[],greens:[],clouds:[],fires:[],strikeSeq:0,lastStrike:null,explosionSeq:0,lastExplosion:null,rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],steps:0,skip:false,paralyzed:false,recoil:false,doubleLeft:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
-export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;g.order=[0,1];g.turn=0;
+export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;g.turn=g.order[0];
  const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)).slice(0,6);
  if(p.cards.includes('fund'))p.stock+=5;
  if(p.cards.includes('thief')){g.players[1].stock--;p.stock++;}
@@ -173,7 +175,7 @@ export function advanceAI(g){if(!g.ai)return;for(let step=0;step<100&&!g.finishe
  }}
 export function expireTurn(g){if(!g.finishedAt&&!g.players.some(p=>p.choosing)){const p=g.players[g.turn];p.skip=false;p.paralyzed=false;p.recoil=false;p.doubleLeft=0;g.log.push(p.name+' 시간 종료');next(g);}}
 function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
-function next(g){const prev=g.players[g.turn];if(has(prev,'accel')){prev.accel=prev.movedThisTurn?(prev.accel||0)+1:0;prev.accelReady=prev.accel>=3;}if(has(prev,'architect')){prev.buildStreak=prev.builtThisTurn?(prev.buildStreak||0)+1:0;if(prev.buildStreak>=3){prev.architectReady=true;prev.buildStreak=0;}}prev.movedThisTurn=false;prev.builtThisTurn=false;prev.buildLeft=0;g.ply++;const order=g.order||Array.from({length:g.n},(_,i)=>i);g.turn=order[(order.indexOf(g.turn)+1)%g.n];for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
+function next(g){const prev=g.players[g.turn];if(has(prev,'accel')){prev.accel=prev.movedThisTurn?(prev.accel||0)+1:0;prev.accelReady=prev.accel>=3;}if(has(prev,'architect')){prev.buildStreak=prev.builtThisTurn?(prev.buildStreak||0)+1:0;if(prev.buildStreak>=3){prev.architectReady=true;prev.buildStreak=0;}}prev.movedThisTurn=false;prev.builtThisTurn=false;prev.buildLeft=0;g.ply++;g.walls=g.walls.map(w=>{if(!w.frozen||w.thawAt>g.ply)return w;const v={...w,frozen:false};delete v.thawAt;return v;});const order=g.order||Array.from({length:g.n},(_,i)=>i);g.turn=order[(order.indexOf(g.turn)+1)%g.n];for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
  g.fires=g.fires.filter(f=>f.until>g.ply);
  for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=box(b.x,b.y);
   cutWalls(g,w=>cells.some(c=>touches(w,c)));
@@ -214,9 +216,19 @@ function walkValid(g,x,y,dir){if(!Number.isInteger(x)||!Number.isInteger(y)||!Nu
 function cutWalls(g,test){let removed=0;const before=g.walls.slice();g.walls=g.walls.flatMap(w=>{if(g.players[w.owner]?.cards.includes('concrete'))return [w];const kept=[];let cut=false;for(let k=0;k<(w.len||2);k++){
  const part={...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1};if(test(part)){removed++;cut=true;}else kept.push(part);
  }return cut?kept:[w];});if(removed){const groups=new Map();for(const w of before)if(w.wallId!=null)groups.set(w.wallId,w.owner);for(const [id,owner] of groups)if(!g.walls.some(w=>w.wallId===id)&&has(g.players[owner],'refund'))g.players[owner].stock++;}return removed;}
-function freezeNearby(g,i){const p=g.players[i];if(!has(p,'triple'))return; p.moveCount=(p.moveCount||0)+1;if(p.moveCount%3)return;
- const candidates=[];for(const w of g.walls)for(let k=0;k<(w.len||2);k++){if(w.frozen||w.concrete||g.players[w.owner]?.cards.includes('concrete'))continue;const part={...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1};const cx=part.o==='H'?part.x+.5:part.x+1,cy=part.o==='H'?part.y+1:part.y+.5;if(Math.abs(cx-p.x)<=2&&Math.abs(cy-p.y)<=2)candidates.push({wall:w,part});}
- if(!candidates.length)return;const pick=candidates[Math.floor(Math.random()*candidates.length)],before=g.walls;g.walls=before.flatMap(w=>{if(w!==pick.wall)return [w];const parts=Array.from({length:w.len||2},(_,k)=>({...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1}));const at=parts.findIndex(v=>v.x===pick.part.x&&v.y===pick.part.y&&v.o===pick.part.o);if(at<0)return [w];parts[at]={...parts[at],frozen:true};return parts;});g.freezeSeq=(g.freezeSeq||0)+1;g.lastFreeze={...pick.part,seq:g.freezeSeq};g.log.push(p.name+' · 벽 한 조각 빙결');}
+function freezeNearby(g,i){const p=g.players[i];if(!has(p,'triple'))return;p.moveCount=(p.moveCount||0)+1;if(p.moveCount%3)return;
+ const candidates=[];for(const [dx,dy] of dirs){const b={x:p.x+dx,y:p.y+dy};if(!inside(b.x,b.y))continue;for(const w of block(g.walls,p,b)){if(w.frozen||w.concrete||g.players[w.owner]?.cards.includes('concrete'))continue;const part={...w,x:w.x+(w.o==='H'?b.x-w.x:0),y:w.y+(w.o==='V'?b.y-w.y:0),len:1};if(!candidates.some(v=>v.wall===w&&v.part.x===part.x&&v.part.y===part.y))candidates.push({wall:w,part});}}
+ if(!candidates.length)return;const pick=candidates[Math.floor(Math.random()*candidates.length)],before=g.walls;g.walls=before.flatMap(w=>{if(w!==pick.wall)return [w];const parts=Array.from({length:w.len||2},(_,k)=>({...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1}));const at=parts.findIndex(v=>v.x===pick.part.x&&v.y===pick.part.y&&v.o===pick.part.o);if(at<0)return [w];parts[at]={...parts[at],frozen:true,thawAt:g.ply+3};return parts;});g.freezeSeq=(g.freezeSeq||0)+1;g.lastFreeze={...pick.part,thawAt:g.ply+3,seq:g.freezeSeq};g.log.push(p.name+' · 벽 한 조각 빙결');}
+function stormBoard(g,x,y){const cell=(p)=>{if(p.x<x||p.x>x+2||p.y<y||p.y>y+2)return null;return {x:x+2-(p.y-y),y:y+(p.x-x)};};
+ for(const p of g.players){const v=cell(p);if(v)Object.assign(p,v);}
+ for(const f of [...g.traps,...g.fires]){const v=cell(f);if(v)Object.assign(f,v);}
+ for(const w of g.walks){const end={x:w.x+cardinal[w.dir][0],y:w.y+cardinal[w.dir][1]},a=cell(w),b=cell(end);if(a&&b){Object.assign(w,a);w.dir=(w.dir+1)%4;}}
+ for(const b of g.bombs){const cells=box(b.x,b.y),mapped=cells.map(cell);if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));}}
+ for(const b of g.greens){const cells=greenCells(b),mapped=cells.map(cell);if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));b.dir=(b.dir+1)%4;}}
+ for(const b of g.clouds){const mapped=[];for(let cy=b.y;cy<b.y+3;cy++)for(let cx=b.x;cx<b.x+3;cx++)mapped.push(cell({x:cx,y:cy}));if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));}}
+ g.walls=g.walls.flatMap(w=>{const segments=Array.from({length:w.len||2},(_,k)=>{const a=w.o==='H'?{x:w.x+k,y:w.y+1}:{x:w.x+1,y:w.y+k},b=w.o==='H'?{x:w.x+k+1,y:w.y+1}:{x:w.x+1,y:w.y+k+1};return {a,b};}),moved=segments.map(({a,b})=>{if(a.x<x||a.x>x+3||a.y<y||a.y>y+3||b.x<x||b.x>x+3||b.y<y||b.y>y+3)return null;return [{x:x+3-(a.y-y),y:y+(a.x-x)},{x:x+3-(b.y-y),y:y+(b.x-x)}];});
+  if(!moved.some(Boolean))return [w];return segments.flatMap((seg,k)=>{const m=moved[k];if(!m)return [{...w,x:w.o==='H'?seg.a.x:seg.a.x-1,y:w.o==='H'?seg.a.y-1:seg.a.y,len:1}];const [a,b]=m;if(a.x===b.x)return [{...w,o:'V',x:a.x-1,y:Math.min(a.y,b.y),len:1}];return [{...w,o:'H',x:Math.min(a.x,b.x),y:a.y-1,len:1}];});});
+}
 function reverseBoard(g,axis){const horizontal=axis==='x';for(const p of g.traps){if(horizontal)p.x=8-p.x;else p.y=8-p.y;}
  for(const f of g.fires){if(horizontal)f.x=8-f.x;else f.y=8-f.y;}
  for(const v of g.walks){if(horizontal){v.x=8-v.x;v.dir=([2,1,0,3])[v.dir];}else{v.y=8-v.y;v.dir=([0,3,2,1])[v.dir];}}
@@ -232,7 +244,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  if(g.players.some(v=>v.choosing))throw Error('다른 플레이어의 선택을 기다리세요.');if(i!==g.turn)throw Error('내 차례가 아닙니다.');
  if(a.type==='cancelDouble'&&p.doubleLeft===2){p.doubleLeft=0;p.spent.double=Math.max(0,(p.spent.double||0)-1);return;}
  if(p.coinLeft&&a.type==='skip'){p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;next(g);return;}
- if(p.coinLeft&&!['move','combo','hammer'].includes(a.type))throw Error('동전 이동을 먼저 마치세요.');
+ if(p.coinLeft&&!['move','combo'].includes(a.type))throw Error('동전 이동을 먼저 마치세요.');
  if(p.paralyzed){if(a.type!=='skip')throw Error('마비로 이번 차례에는 행동할 수 없습니다.');p.paralyzed=false;p.doubleLeft=0;next(g);return;}
  if(p.buildLeft&&a.type==='skip'){p.buildLeft=0;next(g);return;}
  if(p.doubleLeft&&a.type==='skip'){p.doubleLeft=0;next(g);return;}
@@ -253,13 +265,15 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   spend(p,'freeze');g.log.push(p.name+' 동결');
  }else if(a.type==='hammer'){const b={x:a.x,y:a.y},dx=b.x-p.x,dy=b.y-p.y;if(Math.abs(dx)+Math.abs(dy)!==1||g.players.some(v=>eq(v,b)))throw Error('이동 위치를 확인하세요.');
   const walls=block(g.walls,p,b);if(!walls.length||walls.some(w=>w.concrete||g.players[w.owner]?.cards.includes('concrete'))||(!walls.every(w=>w.frozen)&&!(has(p,'architect')&&p.architectReady)))throw Error('벽을 깰 수 없습니다.');
-  const useArchitect=has(p,'architect')&&p.architectReady&&!walls.every(w=>w.frozen),ids=new Set(walls.map(w=>w.wallId).filter(v=>v!=null));
-  if(useArchitect)p.architectReady=false;p.movedThisTurn=true;
-  cutWalls(g,w=>(useArchitect&&ids.has(w.wallId))||block([w],p,b).length>0);p.x=b.x;p.y=b.y;land(g,i);freezeNearby(g,i);if(goal(p,i,g))finish(g,i);if(p.coinLeft&&!g.finishedAt){p.coinLeft--;if(p.coinLeft&&!p.skip)return;p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;}
+  const frozenBreak=walls.every(w=>w.frozen),useArchitect=has(p,'architect')&&p.architectReady&&!frozenBreak,ids=new Set(walls.map(w=>w.wallId).filter(v=>v!=null));
+ if(useArchitect)p.architectReady=false;
+  cutWalls(g,w=>(useArchitect&&ids.has(w.wallId))||block([w],p,b).length>0);if(frozenBreak)g.log.push(p.name+' 얼음 벽 파괴');else{p.movedThisTurn=true;p.x=b.x;p.y=b.y;land(g,i);freezeNearby(g,i);if(goal(p,i,g))finish(g,i);}if(p.coinLeft&&!g.finishedAt){p.coinLeft--;if(p.coinLeft&&!p.skip)return;p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;}
+ }else if(a.type==='storm'){if(!available(p,'storm')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>6||a.y>6)throw Error('태풍 범위를 확인하세요.');
+  stormBoard(g,a.x,a.y);spend(p,'storm');g.log.push(p.name+' 태풍');
  }else if(a.type==='green'||a.type==='cloud'){
-  if(!available(p,a.type)||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||(a.type==='cloud'?(a.x>6||a.y>6):(!Number.isInteger(a.dir)||a.dir<0||a.dir>3||!greenCells(a).every(c=>inside(c.x,c.y)))))throw Error('설치 범위를 확인하세요.');
+  if(!available(p,a.type)||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||(a.type==='cloud'?(a.x<1||a.y<1||a.x>7||a.y>7):(!Number.isInteger(a.dir)||a.dir<0||a.dir>3||!greenCells(a).every(c=>inside(c.x,c.y)))))throw Error('설치 범위를 확인하세요.');
   if(a.type==='green')g.greens.push({x:a.x,y:a.y,dir:a.dir,owner:i});
-  else g.clouds.push({x:a.x,y:a.y,owner:i,left:4,strikeAt:g.ply+g.n});
+  else g.clouds.push({x:a.x-1,y:a.y-1,owner:i,left:4,strikeAt:g.ply+g.n});
   spend(p,a.type);g.log.push(p.name+' '+(a.type==='green'?'그린벨트':'먹구름'));
   if(a.type==='cloud')return;
  }else if(a.type==='walk'){if(!available(p,'walk')||!walkValid(g,a.x,a.y,a.dir))throw Error('무빙워크를 설치할 수 없습니다.');
@@ -275,7 +289,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  }else if(a.type==='wall'){if(!p.stock||pressure(g,i)||p.recoil)throw Error('벽을 설치할 수 없습니다.');const type=a.special||null;
   if(type&&(!['cwall','plus','split'].includes(type)||!available(p,type)||!p.armed.includes(type)))throw Error('증강을 사용할 수 없습니다.');
   const ws=legal(g,i,a.x,a.y,a.o,((Number(a.rot)||0)%4+4)%4,type);if(!ws)throw Error('벽을 설치할 수 없습니다.');
-  const wallId=g.wallSeq=(g.wallSeq||0)+1;g.walls.push(...ws.map(w=>({...w,wallId,owner:i,special:type,concrete:has(p,'concrete')})));p.stock--;p.builtThisTurn=true;if(type){spend(p,type);if(!available(p,type))p.armed=p.armed.filter(v=>v!==type);}p.skip=false;g.log.push(p.name+' 벽 설치');
+  const wallId=g.wallSeq=(g.wallSeq||0)+1,firewall=has(p,'firewall')&&!p.firewallPlaced;g.walls.push(...ws.map(w=>({...w,wallId,owner:i,special:type,concrete:has(p,'concrete'),firewall})));p.stock--;p.builtThisTurn=true;if(firewall){p.firewallPlaced=true;for(const w of ws)for(let k=0;k<(w.len||2);k++){const x=w.x+(w.o==='H'?k:0),y=w.y+(w.o==='V'?k:0),cells=w.o==='H'?[{x,y},{x,y:y+1}]:[{x,y},{x:x+1,y}];for(const c of cells)if(inside(c.x,c.y))g.fires.push({...c,owner:i,until:g.ply+4*g.n,firewall:true});}}if(type){spend(p,type);if(!available(p,type))p.armed=p.armed.filter(v=>v!==type);}p.skip=false;g.log.push(p.name+(firewall?' 방화벽 설치':' 벽 설치'));
   if(p.buildLeft){p.buildLeft=0;}else if(p.armed.includes('illegal')&&available(p,'illegal')){spend(p,'illegal');p.armed=p.armed.filter(v=>v!=='illegal');p.buildLeft=1;return;}
  }else if(a.type==='shatter'){if(!available(p,'shatter'))throw Error('분쇄를 사용할 수 없습니다.');
   const strip=strips(g,i).find(v=>v.x===a.x&&v.y===a.y&&v.o===a.o);if(!strip)throw Error('분쇄 범위를 확인하세요.');
@@ -283,7 +297,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   spend(p,'shatter');g.log.push(p.name+' 분쇄');
  }else if(a.type==='wave'){if(!available(p,'wave')||!Number.isInteger(a.dir)||a.dir<0||a.dir>3||!Number.isInteger(a.x)||!Number.isInteger(a.y)||!inside(a.x,a.y))throw Error('해일 방향을 확인하세요.');
   const cells=waveLine(a.x,a.y,a.dir);for(let k=1;k<cells.length;k++)cutWalls(g,w=>block([w],cells[k-1],cells[k]).length>0);
-  g.players.forEach((v,j)=>{if(j!==i&&!g.rank.includes(j)&&cells.some(c=>eq(c,v)))afflict(g,j,i,'skip');});
+  g.players.forEach((v,j)=>{if(!g.rank.includes(j)&&cells.some(c=>eq(c,v)))afflict(g,j,i,'skip');});
   spend(p,'wave');g.log.push(p.name+' 해일');
  }else if(a.type==='trap'){if(!available(p,'trap'))throw Error('덫을 사용할 수 없습니다.');g.traps.push({x:p.x,y:p.y,owner:i});spend(p,'trap');g.log.push(p.name+' 덫 설치');
  }else{const {list}=options(g,i),m=list.find(v=>v.type===a.type&&eq(v,a));if(!m)throw Error('이동할 수 없습니다.');
