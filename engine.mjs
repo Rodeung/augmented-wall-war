@@ -21,8 +21,8 @@ export const cards=[
  ['reverse','반전','액티브 1회',"말은 그대로 두고 벽과 보드 효과를 좌우·상하 반전합니다."],
  ['walk','무빙워크','액티브 1회',"방향을 정해 2칸 이동로를 놓습니다. 밟으면 끝으로 이동하고 사라집니다."],
  ['thief','도둑','패시브',"획득 시 상대마다 벽 1개를 가져옵니다."],
- ['bomb','폭탄','액티브 1회',"회전으로 5×5 또는 7×7 범위를 고릅니다. 2×2 폭탄은 한 바퀴 뒤 벽을 부수고 적의 다음 액티브를 막습니다."],
- ['reflect','반사','패시브 1회',"처음 받는 증강 공격을 공격자에게 되돌립니다."],
+ ['bomb','폭탄','액티브 1회',"내 말 주변 5×5 안에서 중심을 고릅니다. 한 바퀴 뒤 3×3 범위의 벽을 부수고 적의 액티브를 막습니다."],
+ ['reflect','반사','패시브 1회',"나를 겨냥한 디버프나 증강 공격을 한 번 공격자에게 되돌립니다."],
  ['hack','해킹','액티브 1회',"적 한 명의 증강 사용과 효과를 다음 턴 종료까지 막습니다."],
  ['engine','엔진','패시브',"벽 3개를 써 한 칸 더 갑니다. 신속·대각선과 조합됩니다."],
  ['fund','기본금','패시브',"획득 즉시 벽 5개를 받습니다."],
@@ -44,7 +44,7 @@ export const cards=[
  ['tackle','태클','패시브','내 말을 뛰어넘은 적은 다음 턴 이동 불가, 2턴 동안 이동 기술 사용 불가.'],
  ['childzone','어린이 보호구역','액티브 1회','선택한 3×3 구역에서는 이동 기술을 사용할 수 없습니다.'],
  ['outlaw','무법자','패시브','영역 효과의 영향을 받지 않습니다.'],
- ['forget','건망증','액티브 1회','직전 상대 행동을 되돌리고 내 벽 1개를 소모합니다. 내 턴을 마칩니다.'],
+ ['forget','건망증','액티브 1회','직전 상대의 이동이나 벽 설치를 취소합니다. 벽 1개를 쓰고 내 턴을 마칩니다.'],
  ['backtrack','역행','액티브 1회','이번 턴 시작 위치로 돌아갑니다. 턴은 계속됩니다.'],
  ['taunt','도발','액티브 1회','모든 적은 다음 턴에 이동해야 합니다.'],
  ['firewall','방화벽','패시브','처음 설치한 벽이 방화벽이 됩니다. 벽 양옆 칸에 불길을 남겨, 지나가는 적은 벽 1개를 잃습니다.']
@@ -175,24 +175,23 @@ function options(g,i){const p=g.players[i],out=[],blocked=[];const enemy=b=>g.pl
 function offer(p,exclude=[],local=false){const pool=cards.map(c=>c[0]).filter(c=>!p.cards.includes(c)&&!exclude.includes(c)&&(!local||!['stealth','nightmare'].includes(c)));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,3);}
 export function create(n,names=[],local=false){const starts=n===2?[[4,0],[4,8]]:[[4,0],[8,4],[4,8],[0,4]],order=Array.from({length:n},(_,i)=>i);
  for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
- const g={n,local,order,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:order[0],ply:0,walls:[],traps:[],walks:[],bombs:[],greens:[],clouds:[],childZones:[],fires:[],strikeSeq:0,lastStrike:null,explosionSeq:0,lastExplosion:null,freezeSeq:0,lastFreeze:null,tackleSeq:0,lastTackle:null,interestSeq:0,lastInterest:null,rank:[],round:0,finishedAt:null,players:starts.map(([x,y],i)=>({x,y,turnStart:{x,y},name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],steps:0,skip:false,paralyzed:false,recoil:false,doubleLeft:0,moveTechTurns:0,mustMove:false,interestStreak:0,moveCount:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:true,rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
-export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;g.turn=g.order[0];
- const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)).slice(0,6);
+ const g={n,local,order,goals:n===2?['bottom','top']:['bottom','left','top','right'],turn:order[0],ply:0,walls:[],traps:[],walks:[],bombs:[],greens:[],clouds:[],childZones:[],fires:[],strikeSeq:0,lastStrike:null,explosionSeq:0,lastExplosion:null,freezeSeq:0,lastFreeze:null,tackleSeq:0,lastTackle:null,interestSeq:0,lastInterest:null,rank:[],round:0,finishedAt:null,draftQueue:[...order],players:starts.map(([x,y],i)=>({x,y,turnStart:{x,y},name:names[i]||'P'+(i+1),stock:20/n,cards:[],spent:{},armed:[],steps:0,skip:false,paralyzed:false,recoil:false,doubleLeft:0,moveTechTurns:0,mustMove:false,interestStreak:0,moveCount:0,nightmareUntil:0,hackedUntil:0,silencedUntil:0,hacked:false,silenced:false,choosing:i===order[0],rerolled:false,offer:[]})),log:[]};for(const p of g.players)p.offer=offer(p,[],local);return g;}
+export function createTraining(ids=[]){const g=create(2,['연습생','연습 상대'],true);g.training=true;g.turn=g.order[0];g.draftQueue=[];
+ const p=g.players[0];p.cards=[...new Set(ids)].filter(id=>cards.some(c=>c[0]===id)).slice(0,5);
  if(p.cards.includes('fund'))p.stock+=5;
  if(p.cards.includes('thief')){g.players[1].stock--;p.stock++;}
  g.trainingManual=p.cards.some(id=>['stealth','nightmare'].includes(id));
  for(const v of g.players){v.choosing=false;v.offer=[];}return g;}
 export function advanceTraining(g){if(g.training&&!g.trainingManual&&!g.finishedAt&&g.turn===1)next(g);}
 export function createAI(n,names,difficulty='normal'){const g=create(n,names,true);g.ai=true;g.difficulty=['easy','normal','hard'].includes(difficulty)?difficulty:'normal';chooseAI(g);return g;}
-function chooseAI(g){for(let i=1;i<g.n;i++){const p=g.players[i];if(!p.choosing)continue;
- const preferred=p.offer.filter(id=>['security','path','pressure','retreat','engine','fund','thief','concrete','reflect'].includes(id));
- const pool=preferred.length?preferred:p.offer;if(pool.length)act(g,i,{type:'card',id:pool[Math.floor(Math.random()*pool.length)]});}}
+function chooseAI(g){for(let step=0;step<g.n;step++){const i=g.draftQueue?.[0];if(i===undefined||i===0)return;const p=g.players[i],preferred=p.offer.filter(id=>['security','path','pressure','retreat','engine','fund','thief','concrete','reflect'].includes(id));
+ const pool=preferred.length?preferred:p.offer;if(!pool.length)return;act(g,i,{type:'card',id:pool[Math.floor(Math.random()*pool.length)]});}}
 export function advanceAI(g){if(!g.ai)return;for(let step=0;step<100&&!g.finishedAt;step++){chooseAI(g);
  if(g.players.some(p=>p.choosing)||g.turn===0)return;
  const i=g.turn,p=g.players[i];if(p.skip||p.recoil||p.paralyzed){act(g,i,{type:'skip'});continue;}
  if(available(p,'bomb')&&Math.abs(p.x-g.players[0].x)<=2&&Math.abs(p.y-g.players[0].y)<=2){
-  const x=Math.min(7,g.players[0].x),y=Math.min(7,g.players[0].y);
-  if(box(x,y).every(c=>Math.abs(c.x-p.x)<=2&&Math.abs(c.y-p.y)<=2)){act(g,i,{type:'bomb',x,y});continue;}}
+  const x=Math.max(1,Math.min(7,g.players[0].x)),y=Math.max(1,Math.min(7,g.players[0].y));
+  if(Math.abs(x-p.x)<=2&&Math.abs(y-p.y)<=2){act(g,i,{type:'bomb',x,y});continue;}}
  if(available(p,'hack')&&g.difficulty==='hard'&&g.players[0].cards.length&&!g.players[0].hacked){act(g,i,{type:'hack',target:0});continue;}
  if(available(p,'speed')&&!p.armed.includes('speed')&&Math.random()<.45)act(g,i,{type:'arm',id:'speed'});
  let moves=options(g,i).list.filter(m=>m.type!=='push');
@@ -213,7 +212,7 @@ export function expireTurn(g){if(!g.finishedAt&&!g.players.some(p=>p.choosing)){
 function finish(g,i){g.rank.push(i);const remaining=g.players.map((p,j)=>j).filter(j=>!g.rank.includes(j)).sort((a,b)=>route(g,a).length-route(g,b).length);g.rank.push(...remaining);g.finishedAt=Date.now();}
 function next(g){const owner=g.turn,prev=g.players[owner];if(has(prev,'accel')){prev.accel=prev.movedThisTurn?Math.min(3,(prev.accel||0)+1):0;prev.accelReady=prev.accel>=3;}if(has(prev,'architect')){prev.buildStreak=prev.builtThisTurn?Math.min(3,(prev.buildStreak||0)+1):0;if(prev.buildStreak>=3)prev.architectReady=true;}if(has(prev,'interest')){prev.interestStreak=prev.builtThisTurn?0:(prev.interestStreak||0)+1;if(prev.interestStreak>=3){const amount=Math.round(prev.stock*.2);prev.stock+=amount;prev.interestStreak=0;g.interestSeq=(g.interestSeq||0)+1;g.lastInterest={owner,amount,seq:g.interestSeq};g.log.push(prev.name+' 이자 · 벽 +'+amount);}}if(prev.moveTechTurns>0)prev.moveTechTurns--;prev.movedThisTurn=false;prev.builtThisTurn=false;prev.buildLeft=0;g.ply++;g.walls=g.walls.map(w=>{if(!w.frozen||w.thawAt>g.ply)return w;const v={...w,frozen:false};delete v.thawAt;return v;});const order=g.order||Array.from({length:g.n},(_,i)=>i);g.turn=order[(order.indexOf(g.turn)+1)%g.n];const entering=g.players[g.turn];entering.turnStart={x:entering.x,y:entering.y};for(const p of g.players){p.hacked=p.hackedUntil>g.ply;p.silenced=p.silencedUntil>g.ply;}
  g.fires=g.fires.filter(f=>f.until>g.ply);
- for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=box(b.x,b.y);
+ for(const b of g.bombs.filter(b=>b.explodeAt<=g.ply)){const cells=bombCells(b.x,b.y);
   cutWalls(g,w=>cells.some(c=>touches(w,c)));
   g.players.forEach((p,j)=>{if(j!==b.owner&&!has(p,'outlaw')&&cells.some(c=>eq(c,p)))afflict(g,j,b.owner,'silence',true);});g.lastExplosion={x:b.x,y:b.y,seq:++g.explosionSeq};g.log.push('폭탄 범위 효과 발생');}
  g.bombs=g.bombs.filter(b=>b.explodeAt>g.ply);
@@ -222,12 +221,12 @@ function next(g){const owner=g.turn,prev=g.players[owner];if(has(prev,'accel')){
   const hits=cells.slice(0,2);for(let j=0;j<g.n;j++)if(j!==c.owner&&!has(g.players[j],'outlaw')&&hits.some(v=>eq(v,g.players[j]))){afflict(g,j,c.owner,'paralyze',true);}
   g.lastStrike={cells:hits,seq:++g.strikeSeq};c.left--;c.strikeAt+=g.n;}
  g.clouds=g.clouds.filter(c=>c.left>0);
- if(g.turn===order[0]){g.round++;if(!g.training&&g.round%8===0)for(const p of g.players){p.choosing=true;p.rerolled=false;p.offer=offer(p,p.offer,g.local);}}}
+ if(g.turn===order[0]){g.round++;if(!g.training&&g.round%8===0){g.draftQueue=order.filter(j=>g.players[j].cards.length<5);for(const p of g.players){p.choosing=false;p.rerolled=false;if(p.cards.length<5)p.offer=offer(p,p.offer,g.local);else p.offer=[];}if(g.draftQueue.length)g.players[g.draftQueue[0]].choosing=true;}}}
 function land(g,i){const p=g.players[i];if(!has(p,'outlaw')&&g.fires.some(f=>f.owner!==i&&eq(f,p)))p.stock=Math.max(0,p.stock-1);const t=has(p,'outlaw')?-1:g.traps.findIndex(v=>v.owner!==i&&eq(v,p));if(t>=0){const owner=g.traps[t].owner;afflict(g,i,owner,'skip');g.traps.splice(t,1);}
  const w=g.walks.findIndex(v=>eq(v,p));if(w>=0){const v=g.walks[w],d=cardinal[v.dir],dest={x:v.x+d[0],y:v.y+d[1]};
   if(!block(g.walls,p,dest).length&&!g.players.some((q,j)=>j!==i&&eq(q,dest))){Object.assign(p,dest);g.walks.splice(w,1);}}}
 const cardinal=[[1,0],[0,1],[-1,0],[0,-1]];
-function box(x,y){return [{x,y},{x:x+1,y},{x,y:y+1},{x:x+1,y:y+1}];}
+function bombCells(x,y){const cells=[];for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)cells.push({x:xx,y:yy});return cells;}
 function greenCells(v){return Array.from({length:2},(_,k)=>({x:v.x+(v.dir%2?k*0:k),y:v.y+(v.dir%2?k:0)}));}
 function afflict(g,i,source,kind,atStart=false){const p=g.players[i];if(i!==source&&has(p,'reflect')&&!(p.spent.reflect||0)){
  spend(p,'reflect');g.log.push(p.name+' 반사');i=source;
@@ -259,25 +258,26 @@ function stormBoard(g,x,y){const cell=(p)=>{if(p.x<x||p.x>x+2||p.y<y||p.y>y+2)re
  for(const p of g.players){if(has(p,'outlaw'))continue;const v=cell(p);if(v)Object.assign(p,v);}
  for(const f of [...g.traps,...g.fires]){const v=cell(f);if(v)Object.assign(f,v);}
  for(const w of g.walks){const end={x:w.x+cardinal[w.dir][0],y:w.y+cardinal[w.dir][1]},a=cell(w),b=cell(end);if(a&&b){Object.assign(w,a);w.dir=(w.dir+1)%4;}}
- for(const b of g.bombs){const cells=box(b.x,b.y),mapped=cells.map(cell);if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));}}
+ for(const b of g.bombs){const mapped=cell(b);if(mapped)Object.assign(b,mapped);}
  for(const b of g.greens){const cells=greenCells(b),mapped=cells.map(cell);if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));b.dir=(b.dir+1)%4;}}
  for(const b of g.clouds){const mapped=[];for(let cy=b.y;cy<b.y+3;cy++)for(let cx=b.x;cx<b.x+3;cx++)mapped.push(cell({x:cx,y:cy}));if(mapped.every(Boolean)){b.x=Math.min(...mapped.map(v=>v.x));b.y=Math.min(...mapped.map(v=>v.y));}}
  g.walls=g.walls.flatMap(w=>{const segments=Array.from({length:w.len||2},(_,k)=>{const a=w.o==='H'?{x:w.x+k,y:w.y+1}:{x:w.x+1,y:w.y+k},b=w.o==='H'?{x:w.x+k+1,y:w.y+1}:{x:w.x+1,y:w.y+k+1};return {a,b};}),moved=segments.map(({a,b})=>{if(a.x<x||a.x>x+3||a.y<y||a.y>y+3||b.x<x||b.x>x+3||b.y<y||b.y>y+3)return null;return [{x:x+3-(a.y-y),y:y+(a.x-x)},{x:x+3-(b.y-y),y:y+(b.x-x)}];});
   if(!moved.some(Boolean))return [w];return segments.flatMap((seg,k)=>{const m=moved[k];if(!m)return [{...w,x:w.o==='H'?seg.a.x:seg.a.x-1,y:w.o==='H'?seg.a.y-1:seg.a.y,len:1}];const [a,b]=m;if(a.x===b.x)return [{...w,o:'V',x:a.x-1,y:Math.min(a.y,b.y),len:1}];return [{...w,o:'H',x:Math.min(a.x,b.x),y:a.y-1,len:1}];});});
 }
 function reverseBoard(g,axis){const horizontal=axis==='x';for(const p of g.traps){if(horizontal)p.x=8-p.x;else p.y=8-p.y;}
+ for(const z of g.childZones){if(horizontal)z.x=8-z.x;else z.y=8-z.y;}
  for(const f of g.fires){if(horizontal)f.x=8-f.x;else f.y=8-f.y;}
  for(const v of g.walks){if(horizontal){v.x=8-v.x;v.dir=([2,1,0,3])[v.dir];}else{v.y=8-v.y;v.dir=([0,3,2,1])[v.dir];}}
- for(const b of g.bombs){if(horizontal)b.x=7-b.x;else b.y=7-b.y;}
+ for(const b of g.bombs){if(horizontal)b.x=8-b.x;else b.y=8-b.y;}
  for(const b of g.greens){if(horizontal){b.x=9-b.x-(b.dir%2?1:2);b.dir=([2,1,0,3])[b.dir];}else{b.y=9-b.y-(b.dir%2?2:1);b.dir=([0,3,2,1])[b.dir];}}
  for(const b of g.clouds){if(horizontal)b.x=6-b.x;else b.y=6-b.y;}
  for(const w of g.walls){const len=w.len||2;if(horizontal)w.x=w.o==='H'?9-w.x-len:7-w.x;else w.y=w.o==='V'?9-w.y-len:7-w.y;}
 }
 export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니다.');const p=g.players[i];if(!p)throw Error('플레이어가 없습니다.');
- if(p.choosing){if(a.type==='reroll'&&!p.rerolled){const prev=p.offer;p.offer=offer(p,prev);p.rerolled=true;return;}
-  if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');p.cards.push(a.id);p.choosing=false;
-  if(a.id==='fund')p.stock+=5;if(a.id==='thief')for(let j=0;j<g.n;j++)if(j!==i&&g.players[j].stock>0){g.players[j].stock--;p.stock++;}return;}
- if(g.players.some(v=>v.choosing))throw Error('다른 플레이어의 선택을 기다리세요.');if(i!==g.turn)throw Error('내 차례가 아닙니다.');
+ if(p.choosing){if(i!==g.draftQueue?.[0])throw Error('선공부터 증강을 선택하세요.');if(a.type==='reroll'&&!p.rerolled){const prev=p.offer;p.offer=offer(p,prev,g.local);p.rerolled=true;return;}
+  if(a.type!=='card'||!p.offer.includes(a.id))throw Error('증강 카드를 선택하세요.');if(p.cards.length>=5)throw Error('증강은 최대 5개까지 보유할 수 있습니다.');p.cards.push(a.id);p.choosing=false;
+  if(a.id==='fund')p.stock+=5;if(a.id==='thief')for(let j=0;j<g.n;j++)if(j!==i&&g.players[j].stock>0){g.players[j].stock--;p.stock++;}g.draftQueue.shift();if(g.draftQueue.length)g.players[g.draftQueue[0]].choosing=true;return;}
+ if(g.players.some(v=>v.choosing))throw Error('다른 플레이어의 선택을 기다리세요.');if(i!==g.turn)throw Error('내 차례가 아닙니다.');if(a.type==='passTurn'){if(a.internal!==true)throw Error('허용되지 않은 행동입니다.');next(g);return;}
  if(a.type==='cancelDouble'&&p.doubleLeft===2){p.doubleLeft=0;p.spent.double=Math.max(0,(p.spent.double||0)-1);return;}
  if(p.coinLeft&&a.type==='skip'){p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;next(g);return;}
  if(p.coinLeft&&!['move','combo'].includes(a.type))throw Error('동전 이동을 먼저 마치세요.');
@@ -296,7 +296,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
  if(a.type==='double'){if(!available(p,'double'))throw Error('증강을 사용할 수 없습니다.');spend(p,'double');p.doubleLeft=2;g.log.push(p.name+' 1타2피');return;}
  if(a.type==='backtrack'){if(!available(p,'backtrack')||movementBlocked(g,p)||!p.turnStart||!inside(p.turnStart.x,p.turnStart.y)||g.players.some((v,j)=>j!==i&&eq(v,p.turnStart)))throw Error('역행할 수 없습니다.');Object.assign(p,p.turnStart);spend(p,'backtrack');land(g,i);g.log.push(p.name+' 역행');return;}
  if(a.type==='forget'){if(!available(p,'forget')||p.stock<1)throw Error('건망증을 사용할 수 없습니다.');p.stock--;spend(p,'forget');g.log.push(p.name+' 건망증 · 벽 1개 소모');next(g);return;}
- if(a.type==='taunt'){if(!available(p,'taunt'))throw Error('도발을 사용할 수 없습니다.');for(let j=0;j<g.n;j++)if(j!==i&&!g.rank.includes(j))g.players[j].mustMove=true;spend(p,'taunt');g.log.push(p.name+' 도발');next(g);return;}
+ if(a.type==='taunt'){if(!available(p,'taunt'))throw Error('도발을 사용할 수 없습니다.');for(let j=0;j<g.n;j++)if(j!==i&&!g.rank.includes(j)){const target=g.players[j];if(has(target,'reflect')&&!(target.spent.reflect||0)){spend(target,'reflect');p.mustMove=true;g.log.push(target.name+' 반사 · 도발 되돌림');}else target.mustMove=true;}spend(p,'taunt');g.log.push(p.name+' 도발');next(g);return;}
  if(a.type==='coin'){if(!available(p,'coin')||p.coinLeft)throw Error('동전던지기를 사용할 수 없습니다.');const flips=[];for(let k=0;k<16;k++){const head=Math.random()<.5;flips.push(head?1:0);if(!head)break;}p.coinLeft=flips.filter(Boolean).length;p.coinFlips=flips;p.coinArmed=[...p.armed];p.armed=[];spend(p,'coin');g.log.push(p.name+' 동전 · '+(p.coinLeft?p.coinLeft+'회 이동':'뒷면 · 이동 없음'));if(!p.coinLeft){p.armed=p.coinArmed;delete p.coinArmed;}else return;}
  else if(a.type==='nightmare'||a.type==='hack'){if((a.type==='nightmare'&&g.local&&!g.training)||!available(p,a.type)||!Number.isInteger(a.target)||a.target<0||a.target>=g.n||a.target===i)throw Error('상대를 선택하세요.');
   afflict(g,a.target,i,a.type);spend(p,a.type);g.log.push(p.name+' '+(a.type==='hack'?'해킹':'암막'));
@@ -324,7 +324,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   if(a.type==='cloud')return;
  }else if(a.type==='walk'){if(!available(p,'walk')||!walkValid(g,a.x,a.y,a.dir))throw Error('무빙워크를 설치할 수 없습니다.');
   g.walks.push({x:a.x,y:a.y,dir:a.dir,owner:i});spend(p,'walk');g.log.push(p.name+' 무빙워크');
- }else if(a.type==='bomb'){if(!available(p,'bomb')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<0||a.y<0||a.x>7||a.y>7||![2,3].includes(a.range||2)||!box(a.x,a.y).every(c=>Math.abs(c.x-p.x)<=(a.range||2)&&Math.abs(c.y-p.y)<=(a.range||2)))throw Error('폭탄 범위를 확인하세요.');
+ }else if(a.type==='bomb'){if(!available(p,'bomb')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<1||a.y<1||a.x>7||a.y>7||Math.abs(a.x-p.x)>2||Math.abs(a.y-p.y)>2)throw Error('폭탄 중심은 내 말 주변 5×5 안에 있어야 합니다.');
   g.bombs.push({x:a.x,y:a.y,owner:i,explodeAt:g.ply+g.n});spend(p,'bomb');g.log.push(p.name+' 폭탄');
  }else if(a.type==='disrupt'){if(!available(p,'disrupt'))throw Error('증강을 사용할 수 없습니다.');
   const cells=[];for(let y=Math.max(0,p.y-2);y<=Math.min(8,p.y+2);y++)for(let x=Math.max(0,p.x-2);x<=Math.min(8,p.x+2);x++)if(!goal({x,y},i,g)&&!g.players.some(v=>eq(v,{x,y})))cells.push({x,y});
@@ -352,7 +352,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   else{const origin={x:p.x,y:p.y};p.x=m.x;p.y=m.y;if(m.shove){const [dx,dy]=m.shove,b={x:p.x+dx,y:p.y+dy},c={x:b.x+dx,y:b.y+dy},j=g.players.findIndex((v,k)=>k!==i&&eq(v,b));
    if(j>=0&&inside(c.x,c.y)&&!g.players.some(v=>eq(v,c))&&!block(g.walls,p,b).length&&!block(g.walls,b,c).length){Object.assign(g.players[j],c);land(g,j);if(goal(g.players[j],j,g))finish(g,j);}}
    p.movedThisTurn=true;p.mustMove=false;const distance=Math.max(Math.abs(p.x-origin.x),Math.abs(p.y-origin.y));p.steps+=distance;freezeNearby(g,i);
-   if(Number.isInteger(m.tackle)){const victim=g.players[m.tackle];victim.skip=true;victim.moveTechTurns=3;g.tackleSeq=(g.tackleSeq||0)+1;g.lastTackle={attacker:m.tackler??i,target:m.tackle,seq:g.tackleSeq};g.log.push(g.players[m.tackler??i].name+' 태클');}
+   if(Number.isInteger(m.tackle)){const victim=g.players[m.tackle],tackler=m.tackler??i,reflected=has(victim,'reflect')&&!(victim.spent.reflect||0),actual=reflected?g.players[tackler]:victim;if(reflected)spend(victim,'reflect');actual.skip=true;actual.moveTechTurns=3;g.tackleSeq=(g.tackleSeq||0)+1;g.lastTackle={attacker:reflected?m.tackle:tackler,target:reflected?tackler:m.tackle,seq:g.tackleSeq,reflected};g.log.push((reflected?victim.name:g.players[tackler].name)+' 태클'+(reflected?' 반사':''));}
    if(has(p,'reward')){const earned=Math.floor(p.steps/4)-Math.floor((p.steps-distance)/4);p.stock+=earned;}
    const steps=Math.max(1,distance),trail=m.trail?[origin,...m.trail]:Array.from({length:steps+1},(_,k)=>({x:Math.round(origin.x+(p.x-origin.x)*k/steps),y:Math.round(origin.y+(p.y-origin.y)*k/steps)}));
    for(const c of trail.slice(1,-1))if(g.fires.some(f=>f.owner!==i&&eq(f,c)))p.stock=Math.max(0,p.stock-1);
@@ -363,7 +363,7 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
    if(p.doubleLeft&&!g.finishedAt){p.doubleLeft--;if(p.doubleLeft&&!p.skip&&!p.recoil)return;p.doubleLeft=0;}}
  }
  g.log=g.log.slice(-12);if(!g.finishedAt)next(g);}
-export function view(g,seat,local,includeWalls=false){if(!g)return null;const pending=g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn],nightmare=(!local||g.training)&&p.nightmareUntil>g.ply;
+export function view(g,seat,local,includeWalls=false){if(!g)return null;const pending=g.draftQueue?.[0]??g.players.findIndex(p=>p.choosing),i=local?(pending>=0?pending:g.turn):seat,p=g.players[i],turn=g.players[g.turn],nightmare=(!local||g.training)&&p.nightmareUntil>g.ply;
  const players=g.players.map((v,j)=>{const visible=!nightmare&&((local&&!g.training)||!has(v,'stealth'))||j===i||g.finishedAt,near=!nightmare&&Math.abs(v.x-p.x)<=2&&Math.abs(v.y-p.y)<=2;return {...v,x:visible||near?v.x:null,y:visible||near?v.y:null,blur:!visible&&near,offer:j===i?v.offer:[]};});
  const can=(local||seat===g.turn)&&pending<0&&!g.finishedAt;const opt=can&&!turn.skip&&!turn.recoil&&!turn.paralyzed?options(g,g.turn):{list:[],blocked:[]};
  const special=can?turn.armed.find(v=>['cwall','plus','split'].includes(v)&&available(turn,v))||null:null;
