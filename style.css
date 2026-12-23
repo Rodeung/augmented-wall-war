@@ -78,5 +78,18 @@ body[data-theme=light] .stateBadge{color:#844509}
 @media(max-width:420px){.largeChoices{gap:6px}.largeChoices button{font-size:1rem;min-height:58px;padding:8px}}
 .patchVersion{font-size:10px!important;letter-spacing:.05em;opacity:.75}
 .paralysisMark{transform-box:fill-box;transform-origin:center;animation:paralysisPulse .7s ease-in-out infinite alternate}
+.passiveProgress{display:inline-grid;place-items:center;min-width:34px;padding:2px 6px;border:1px solid #8bd9c7;border-radius:999px;background:#1e473f;color:#c9fff0!important;font-size:11px!important;letter-spacing:0!important;font-weight:900;line-height:1.3}
+.passiveProgress.reset{border-color:#fa6878;background:#542633;color:#ffd5da!important;animation:progressReset .45s ease-out}
+.interestGain,.forgetBubble,.tauntMark{position:fixed;z-index:36;pointer-events:none;transform:translate(-50%,-50%);font-weight:950;text-shadow:0 2px 7px #08101c;animation:floatPop 1s cubic-bezier(.2,.8,.2,1) both}
+.interestGain{color:#ffe16a;font-size:clamp(24px,4vw,42px);filter:drop-shadow(0 0 9px #ffb82e)}
+.forgetBubble{padding:5px 12px;border:2px solid #e3edff;border-radius:22px;background:#eff5ff;color:#40516b;font-size:22px;box-shadow:0 5px 14px #0005}
+.tauntMark{font-size:32px;animation:tauntPop 1s cubic-bezier(.15,.8,.2,1) both}
+.tackleFall{transform-box:fill-box;transform-origin:center;animation:tackleFall .75s ease-in-out both}
+.tackleHit{position:fixed;z-index:35;width:12px;height:12px;border-radius:50%;background:#ff8b75;box-shadow:0 0 22px 12px #ff533b88;pointer-events:none;animation:tackleHit .38s ease-out both}
+@keyframes progressReset{0%{transform:scale(1.5);box-shadow:0 0 14px #ff596f}100%{transform:scale(1)}}
+@keyframes floatPop{0%{opacity:0;transform:translate(-50%,10px) scale(.55)}18%{opacity:1;transform:translate(-50%,-10px) scale(1.2)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-68px) scale(.85)}}
+@keyframes tauntPop{0%{opacity:0;transform:translate(-50%,8px) rotate(-18deg) scale(.3)}20%{opacity:1;transform:translate(-50%,-6px) rotate(12deg) scale(1.3)}45%{transform:translate(-50%,-5px) rotate(-9deg) scale(1)}100%{opacity:0;transform:translate(-50%,-54px) rotate(0) scale(.9)}}
+@keyframes tackleFall{0%{transform:rotate(0) translateY(0) scale(1)}35%{transform:rotate(72deg) translateY(7px) scale(.94)}65%{transform:rotate(84deg) translateY(8px) scale(.9)}100%{transform:rotate(0) translateY(0) scale(1)}}
+@keyframes tackleHit{to{opacity:0;transform:translate(var(--tx),var(--ty)) scale(2.6)}}
 @keyframes paralysisPulse{from{opacity:.65;filter:drop-shadow(0 0 1px #ffe66b)}to{opacity:1;filter:drop-shadow(0 0 5px #ffe66b)}}
 @media(prefers-reduced-motion:reduce){.paralysisMark{animation:none}}

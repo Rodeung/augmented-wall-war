@@ -15,7 +15,7 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  return {code:r.code,n:r.n,local:r.local,seat:i,count:r.tokens.length,version:r.version||0,effect:hidden?null:effect,ready:r.ready,rematch:r.votes,deadline:r.deadline||null,game:view(r.game,i,r.local,walls)};};
  if(u.pathname==='/api/catalog'&&req.method==='GET'){send(200,{cards});return;}
  if(u.pathname==='/api/create'&&req.method==='POST'){const n=a.training?2:a.n===4?4:2,local=a.local===true||a.training===true||a.ai===true;let code;if(rooms.size>=9000)throw Error('방이 가득 찼습니다.');do{code=String(1000+Math.floor(Math.random()*9000));}while(rooms.has(code));const token=id(),names=Array.from({length:n},(_,i)=>name(a.names?.[i],`P${i+1}`));
- const r={code,n,local,timer:!local&&[60,120].includes(a.timer)?a.timer:0,tokens:[token],names:local?names:[name(a.name,'P1')],game:a.training?createTraining(Array.isArray(a.trainingCards)?a.trainingCards:[]):a.ai?createAI(n,names,a.difficulty):local?create(n,names,true):null,ready:[],votes:[],updated:Date.now()};
+ const r={code,n,local,timer:!local&&[60,120].includes(a.timer)?a.timer:0,tokens:[token],names:local?names:[name(a.name,'P1')],game:a.training?createTraining(Array.isArray(a.trainingCards)?a.trainingCards:[]):a.ai?createAI(n,names,a.difficulty):local?create(n,names,true):null,ready:[],votes:[],lastAction:null,updated:Date.now()};
  rooms.set(code,r);send(200,{token,...output(r,0)});return;}
  const r=rooms.get(String(a.code||''));if(!r)throw Error('방을 찾을 수 없습니다.');r.updated=Date.now();
  if(u.pathname==='/api/join'&&req.method==='POST'){const old=r.tokens.indexOf(a.token);if(old>=0&&!r.local){send(200,{token:a.token,...output(r,old)});return;}
@@ -30,9 +30,15 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(u.pathname==='/api/state'&&req.method==='GET'){if(a.since!==undefined&&Number(a.since)===(r.version||0)){send(200,{unchanged:true});return;}send(200,output(r,seat,a.walls==='1'));return;}
  if(u.pathname==='/api/ready'&&req.method==='POST'&&!r.local&&!r.game){if(r.tokens.length!==r.n)throw Error('인원이 모일 때까지 기다리세요.');if(!r.ready.includes(seat))r.ready.push(seat);if(r.ready.length===r.n)r.game=create(r.n,r.names);r.version=(r.version||0)+1;send(200,output(r,seat));return;}
  if(u.pathname==='/api/rematch'&&req.method==='POST'&&r.game?.finishedAt){if(!r.votes.includes(seat))r.votes.push(seat);
- if(r.local||r.votes.length===r.n){r.game=r.game.training?createTraining(r.game.players[0].cards):r.game.ai?createAI(r.n,r.names,r.game.difficulty):create(r.n,r.names,r.local);r.votes=[];r.effect=null;r.deadline=null;}r.version=(r.version||0)+1;send(200,output(r,seat));return;}
+ if(r.local||r.votes.length===r.n){r.game=r.game.training?createTraining(r.game.players[0].cards):r.game.ai?createAI(r.n,r.names,r.game.difficulty):create(r.n,r.names,r.local);r.votes=[];r.effect=null;r.lastAction=null;r.deadline=null;}r.version=(r.version||0)+1;send(200,output(r,seat));return;}
  if(u.pathname==='/api/action'&&req.method==='POST'&&r.game){let i=seat;if(r.local)i=['card','reroll'].includes(a.action.type)?r.game.players.findIndex(p=>p.choosing):r.game.turn;
- const a1=a.action,p=r.game.players[i],origin={x:p.x,y:p.y},oldSteps=p.steps,oldStock=r.game.players.map(v=>v.stock),architectReady=p.architectReady,wasIllegal=p.armed.includes('illegal'),firewallPlaced=p.firewallPlaced,oldTurn=r.game.turn,wasChoosing=r.game.players.some(v=>v.choosing),explosions=r.game.explosionSeq,strikes=r.game.strikeSeq,freezeSeq=r.game.freezeSeq||0,reflects=r.game.players.map(v=>v.spent.reflect||0);act(r.game,i,a1);advanceTraining(r.game);advanceAI(r.game);r.version=(r.version||0)+1;
+ const a1=a.action,wasChoosing=r.game.players.some(v=>v.choosing),before=a1.type==='forget'?null:structuredClone(r.game);
+ if(a1.type==='forget'){
+  const last=r.lastAction;
+  if(!last||last.by===i||last.before.turn!==last.by||r.game.turn!==i)throw Error('되돌릴 상대 행동이 없습니다.');
+  r.game=structuredClone(last.before);act(r.game,last.by,{type:'skip'});r.lastAction=null;
+ }
+ const p=r.game.players[i],origin={x:p.x,y:p.y},oldSteps=p.steps,oldStock=r.game.players.map(v=>v.stock),architectReady=p.architectReady,wasIllegal=p.armed.includes('illegal'),firewallPlaced=p.firewallPlaced,oldTurn=r.game.turn,explosions=r.game.explosionSeq,strikes=r.game.strikeSeq,freezeSeq=r.game.freezeSeq||0,tackleSeq=r.game.tackleSeq||0,interestSeq=r.game.interestSeq||0,reflects=r.game.players.map(v=>v.spent.reflect||0);act(r.game,i,a1);if(!wasChoosing&&a1.type!=='forget')r.lastAction={by:i,before};advanceTraining(r.game);advanceAI(r.game);r.version=(r.version||0)+1;
  if(r.timer){if(r.game.finishedAt||r.game.players.some(v=>v.choosing))r.deadline=null;else if(wasChoosing||oldTurn!==r.game.turn)r.deadline=Date.now()+r.timer*1000;}
  const ids=a1.type==='combo'?[...(a1.skills||[])]:a1.special?[a1.special]:a1.id?[a1.id]:[a1.type];
  if(p.steps>oldSteps&&!p.hacked){if(p.cards.includes('fire'))ids.push('fire');if(p.cards.includes('reward')&&Math.floor(p.steps/4)>Math.floor(oldSteps/4))ids.push('reward');}
@@ -42,8 +48,8 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(a1.type==='hammer'&&architectReady&&!p.architectReady)ids.push('architect');
  if(r.game.players.some((v,j)=>v.cards.includes('refund')&&v.stock>oldStock[j]))ids.push('refund');
  if(r.game.players.some((v,j)=>(v.spent.reflect||0)>reflects[j]))ids.push('reflect');
- const positioned=['move','combo','push','wave','walk','bomb','shatter','green','cloud','storm'].includes(a1.type);
- r.effect={ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,target:a1.target,coinFlips:a1.type==='coin'?p.coinFlips:null,freeze:r.game.freezeSeq!==freezeSeq?r.game.lastFreeze:null,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null};
+ const positioned=['move','combo','push','wave','walk','bomb','shatter','green','cloud','storm','childzone'].includes(a1.type);
+ r.effect={ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,target:a1.target,coinFlips:a1.type==='coin'?p.coinFlips:null,freeze:r.game.freezeSeq!==freezeSeq?r.game.lastFreeze:null,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null,tackle:r.game.tackleSeq!==tackleSeq?r.game.lastTackle:null,interest:r.game.interestSeq!==interestSeq?r.game.lastInterest:null};
  send(200,output(r,seat));return;}
  send(404,{error:'찾을 수 없습니다.'});
  }catch(e){send(400,{error:e.message});}});
