@@ -95,3 +95,6 @@ body[data-theme=light] .stateBadge{color:#844509}
 @keyframes tackleHit{to{opacity:0;transform:translate(var(--tx),var(--ty)) scale(2.6)}}
 @keyframes paralysisPulse{from{opacity:.65;filter:drop-shadow(0 0 1px #ffe66b)}to{opacity:1;filter:drop-shadow(0 0 5px #ffe66b)}}
 @media(prefers-reduced-motion:reduce){.paralysisMark{animation:none}}
+.player .miniCard .augmentTip{padding:0;border:0;background:transparent;overflow:visible;white-space:normal}
+.player .miniCard .tipCard{width:100%;min-height:0;aspect-ratio:auto;gap:7px;padding:12px 11px;border-radius:14px;background:linear-gradient(145deg,#30405b,#1b2739);box-shadow:0 8px 24px #0008;color:#edf2fa}
+.player .miniCard .tipCard .cardIcon{width:43px;height:43px;flex:none}.player .miniCard .tipCard strong{font-size:17px;color:#edf2fa}.player .miniCard .tipCard small{font-size:10px}.player .miniCard .tipCard>span{font-size:12px;line-height:1.45;color:#d2dced}.player .miniCard .tipCard .categoryTags{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}

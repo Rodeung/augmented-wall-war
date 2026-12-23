@@ -38,7 +38,7 @@ export const cards=[
  ['coin','동전던지기','액티브 1회','동전을 던집니다. 앞면이 나오면 한 칸 이동 기회를 얻고 다시 던집니다. 뒷면이면 멈춥니다. 첫 결과가 뒷면이면 이동하지 못합니다. 얻은 이동은 한 칸씩 선택합니다.'],
  ['reward','리워드 워크','패시브',"4칸 이동할 때마다 벽 1개를 받습니다."],
  ['storm','태풍','액티브 1회','선택한 칸을 중심으로 범위 안을 시계 방향으로 한 번 돌립니다.'],
- ['door','도어','액티브 1회','내 말에 붙은 벽 한 조각을 회전으로 정한 좌우 방향으로 한 칸 옮깁니다.'],
+ ['door','비밀문','액티브 1회','내 말에 붙은 벽 한 조각을 90도 돌려 엽니다. 회전으로 열 쪽을 고릅니다.'],
  ['finishline','결승선','패시브','승리 칸까지 같은 방향으로 두 칸 남았다면 한 번에 두 칸 이동할 수 있습니다.'],
  ['interest','이자','패시브','벽을 3턴 동안 설치하지 않으면 현재 벽 수의 20%(반올림)를 받습니다.'],
  ['tackle','태클','패시브','내 말을 뛰어넘은 적은 다음 턴 이동 불가, 2턴 동안 이동 기술 사용 불가.'],
@@ -80,26 +80,31 @@ function legal(g,i,x,y,o,rot,type){if(!Number.isInteger(x)||!Number.isInteger(y)
  if(!has(g.players[i],'outlaw')&&ws.some(w=>g.greens.some(v=>greenCells(v).some(c=>touches(w,c)))))return null;
  if(g.walks.some(v=>block(ws,v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}).length))return null;
  const temp={...g,walls:[...g.walls,...ws.map(w=>({...w,owner:i}))]};if(g.players.some((p,j)=>!g.rank.includes(j)&&!route(temp,j).length))return null;return ws;}
-function slideDoor(g,w,x,y,dir){
+function doorPlacement(w,x,y,dir,p){
+ const index=w.o==='H'?x-w.x:y-w.y;if(index<0||index>=(w.len||2))return null;
+ const old={...w,x:w.x+(w.o==='H'?index:0),y:w.y+(w.o==='V'?index:0),len:1};let pivot,moved;
+ if(w.o==='V'){const side=p.x<w.x+1?-1:1;pivot={x:w.x+1,y:w.y+(dir?1:0)};moved={x:pivot.x+(side<0?-1:0),y:pivot.y-1,o:'H',len:1};}
+ else{const side=p.y<=w.y?-1:1;pivot={x:w.x+(dir?1:0),y:w.y+1};moved={x:pivot.x-1,y:pivot.y+(side<0?-1:0),o:'V',len:1};}
+ const destination={...old,x:moved.x,y:moved.y,o:moved.o};return {index,old,moved:destination,pivot};
+}
+function slideDoor(g,w,x,y,dir,p){
  if(w.concrete||w.frozen||g.players[w.owner]?.cards.includes('concrete'))return null;
- const len=w.len||2,index=w.o==='H'?x-w.x:y-w.y;if(index<0||index>=len)return null;
- const segment={...w,x:w.x+(w.o==='H'?index:0),y:w.y+(w.o==='V'?index:0),len:1},step=dir===0?-1:1;
- const moved={...segment,x:segment.x+(w.o==='H'?step:0),y:segment.y+(w.o==='V'?step:0)};
- if(!inside(moved.x,moved.y)||moved.x>7||moved.y>7)return null;
+ const placement=doorPlacement(w,x,y,dir,p);if(!placement)return null;const {index,moved}=placement,len=w.len||2;
+ if(moved.x<0||moved.x>7||moved.y<0||moved.y>7)return null;
  const remaining=Array.from({length:len},(_,k)=>({...w,x:w.x+(w.o==='H'?k:0),y:w.y+(w.o==='V'?k:0),len:1})).filter((_,k)=>k!==index);
  const walls=[...g.walls.filter(v=>v!==w),...remaining,moved];
  for(let a=0;a<walls.length;a++)for(let b=a+1;b<walls.length;b++)if(conflict(walls[a],walls[b]))return null;
- const crossesGreen=g.greens.some(v=>greenCells(v).some(c=>touches(moved,c)));
+ const crossesGreen=!has(p,'outlaw')&&g.greens.some(v=>greenCells(v).some(c=>touches(moved,c)));
  const crossesWalk=g.walks.some(v=>block([moved],v,{x:v.x+cardinal[v.dir][0],y:v.y+cardinal[v.dir][1]}).length);
  if(crossesGreen||crossesWalk)return null;
- const next={...g,walls};return g.players.every((p,j)=>g.rank.includes(j)||route(next,j).length)?walls:null;
+ const next={...g,walls};return g.players.every((q,j)=>g.rank.includes(j)||route(next,j).length)?walls:null;
 }
 function doorOptions(g,i){
  if(!available(g.players[i],'door'))return [];
  const p=g.players[i],out=[];
  for(const [dx,dy] of cardinal){const next={x:p.x+dx,y:p.y+dy};if(!inside(next.x,next.y))continue;
   for(const w of block(g.walls,p,next)){const x=w.o==='H'?next.x:w.x,y=w.o==='V'?next.y:w.y;
-   for(let dir=0;dir<2;dir++)if(slideDoor(g,w,x,y,dir))out.push({x,y,o:w.o,dir});}}
+   for(let dir=0;dir<2;dir++){const placement=doorPlacement(w,x,y,dir,p);if(placement&&slideDoor(g,w,x,y,dir,p))out.push({x,y,o:w.o,dir,to:placement.moved,hinge:placement.pivot});}}}
  return out;
 }
 function pressure(g,i){const p=g.players[i];return !has(p,'outlaw')&&g.players.some((v,j)=>j!==i&&!g.rank.includes(j)&&has(v,'pressure')&&Math.abs(v.x-p.x)<=1&&Math.abs(v.y-p.y)<=1);}
@@ -312,8 +317,8 @@ export function act(g,i,a){if(g.finishedAt)throw Error('경기가 끝났습니�
   cutWalls(g,w=>(useArchitect&&ids.has(w.wallId))||block([w],p,b).length>0);if(frozenBreak)g.log.push(p.name+' 얼음 벽 파괴');else if(useArchitect)g.log.push(p.name+' 건축가 · 벽 파괴');else{p.movedThisTurn=true;p.x=b.x;p.y=b.y;land(g,i);freezeNearby(g,i);if(goal(p,i,g))finish(g,i);}if(p.coinLeft&&!g.finishedAt){p.coinLeft--;if(p.coinLeft&&!p.skip)return;p.coinLeft=0;p.armed=p.coinArmed||[];delete p.coinArmed;}
  }else if(a.type==='storm'){if(!available(p,'storm')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<1||a.y<1||a.x>7||a.y>7)throw Error('태풍 범위를 확인하세요.');
   stormBoard(g,a.x-1,a.y-1);spend(p,'storm');g.log.push(p.name+' 태풍');
- }else if(a.type==='door'){if(!available(p,'door')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||!['H','V'].includes(a.o)||![0,1].includes(a.dir))throw Error('도어 방향을 확인하세요.');
-  const adjacent=a.o==='H'?p.x===a.x&&(p.y===a.y||p.y===a.y+1):p.y===a.y&&(p.x===a.x||p.x===a.x+1),w=adjacent&&g.walls.find(v=>v.o===a.o&&a.x>=v.x&&a.x<v.x+(v.o==='H'?(v.len||2):1)&&a.y>=v.y&&a.y<v.y+(v.o==='V'?(v.len||2):1)),moved=w&&slideDoor(g,w,a.x,a.y,a.dir);if(!moved)throw Error('그 방향으로 벽을 옮길 수 없습니다.');g.walls=moved;spend(p,'door');g.log.push(p.name+' 도어 열기');
+ }else if(a.type==='door'){if(!available(p,'door')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||!['H','V'].includes(a.o)||![0,1].includes(a.dir))throw Error('비밀문 방향을 확인하세요.');
+  const adjacent=a.o==='H'?p.x===a.x&&(p.y===a.y||p.y===a.y+1):p.y===a.y&&(p.x===a.x||p.x===a.x+1),w=adjacent&&g.walls.find(v=>v.o===a.o&&a.x>=v.x&&a.x<v.x+(v.o==='H'?(v.len||2):1)&&a.y>=v.y&&a.y<v.y+(v.o==='V'?(v.len||2):1)),moved=w&&slideDoor(g,w,a.x,a.y,a.dir,p);if(!moved)throw Error('그 방향으로 비밀문을 열 수 없습니다.');g.walls=moved;spend(p,'door');g.log.push(p.name+' 비밀문 열기');
  }else if(a.type==='childzone'){
   if(!available(p,'childzone')||!Number.isInteger(a.x)||!Number.isInteger(a.y)||a.x<1||a.y<1||a.x>7||a.y>7)throw Error('보호구역의 중앙 칸을 선택하세요.');g.childZones.push({x:a.x,y:a.y,owner:i});spend(p,'childzone');g.log.push(p.name+' 어린이 보호구역');
  }else if(a.type==='green'||a.type==='cloud'){

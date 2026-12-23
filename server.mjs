@@ -49,7 +49,7 @@ const server=http.createServer(async(req,res)=>{const send=(s,v)=>{res.writeHead
  if(r.game.players.some((v,j)=>v.cards.includes('refund')&&v.stock>oldStock[j]))ids.push('refund');
  if(r.game.players.some((v,j)=>(v.spent.reflect||0)>reflects[j]))ids.push('reflect');
  const positioned=['move','combo','push','wave','walk','bomb','shatter','green','cloud','storm','childzone','door'].includes(a1.type);
- r.effect=wasChoosing?null:{ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,o:a1.o,coinFlips:a1.type==='coin'?p.coinFlips:null,freeze:r.game.freezeSeq!==freezeSeq?r.game.lastFreeze:null,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null,tackle:r.game.tackleSeq!==tackleSeq?r.game.lastTackle:null,interest:r.game.interestSeq!==interestSeq?r.game.lastInterest:null};
+ r.effect=wasChoosing?null:{ids,x:a1.type==='disrupt'?p.x:positioned?a1.x:origin.x,y:a1.type==='disrupt'?p.y:positioned?a1.y:origin.y,origin,trail:a1.trail,by:i,dir:a1.dir,axis:a1.axis,o:a1.o,to:a1.to,hinge:a1.hinge,coinFlips:a1.type==='coin'?p.coinFlips:null,freeze:r.game.freezeSeq!==freezeSeq?r.game.lastFreeze:null,explosion:r.game.explosionSeq!==explosions?r.game.lastExplosion:null,strike:r.game.strikeSeq!==strikes?r.game.lastStrike:null,tackle:r.game.tackleSeq!==tackleSeq?r.game.lastTackle:null,interest:r.game.interestSeq!==interestSeq?r.game.lastInterest:null};
  send(200,output(r,seat));return;}
  send(404,{error:'찾을 수 없습니다.'});
  }catch(e){send(400,{error:e.message});}});
